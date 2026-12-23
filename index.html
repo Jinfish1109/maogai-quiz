@@ -162,6 +162,17 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .start-bar .btn-primary:hover:not(:disabled){background:#d6383f}
 .start-bar .btn-primary:disabled{background:#55463c;color:#9c8e80}
 
+/* ---------- resume banner ---------- */
+.resume-wrap{max-width:1180px;margin:0 auto;padding:0 26px 16px}
+.resume-card{display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,#2c211a,#3d2c20);color:#f8f1e5;border-radius:16px;padding:13px 14px 13px 16px;box-shadow:0 12px 30px rgba(35,22,12,.2);animation:rise .3s cubic-bezier(.2,.7,.3,1) backwards}
+.resume-ico{width:38px;height:38px;flex:none;border-radius:11px;background:rgba(194,45,52,.92);display:grid;place-items:center;font-size:19px;font-weight:700;color:#fff3e2}
+.resume-info{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.4}
+.resume-info b{font-family:var(--serif);font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resume-info small{font-size:12px;color:#c8baa8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resume-actions{display:flex;gap:8px;flex:none}
+.btn-resume-ghost{background:transparent;border-color:rgba(255,240,220,.28);color:#e8dccb}
+.btn-resume-ghost:hover{background:rgba(255,255,255,.08);border-color:rgba(255,240,220,.5)}
+
 /* ---------- quiz ---------- */
 .quiz{min-height:100vh;display:flex;flex-direction:column}
 .qtop{position:sticky;top:0;z-index:30;background:rgba(243,237,225,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
@@ -327,6 +338,11 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
   .settings-card h2{margin-bottom:2px}
   .sec-head{margin-bottom:10px}
   .sec-head h2{font-size:19px}
+  .resume-wrap{padding:0 14px 12px}
+  .resume-card{flex-wrap:wrap;padding:12px;gap:10px}
+  .resume-info{flex:1 1 calc(100% - 50px)}
+  .resume-actions{width:100%}
+  .resume-actions .btn{flex:1;padding:9px 12px;font-size:14px}
   .start-wrap{padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
   .start-bar{padding:10px 10px 10px 15px;gap:10px;border-radius:15px}
   .sb-count{font-size:15px}
@@ -428,7 +444,7 @@ const TOTAL_SINGLE = ALL.filter(function(q){ return q.type === 'single'; }).leng
 const TOTAL_MULTI = ALL.length - TOTAL_SINGLE;
 
 /* ================= storage ================= */
-const K_WRONG = 'mg_wrong_v1', K_STATS = 'mg_stats_v1';
+const K_WRONG = 'mg_wrong_v1', K_STATS = 'mg_stats_v1', K_ACTIVE = 'mg_active_v1';
 function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 function loadWrong(){
@@ -443,6 +459,27 @@ function loadStats(){
   return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
 }
 function saveStats(s){ lsSet(K_STATS, s); }
+function loadActive(){
+  try{
+    const raw = localStorage.getItem(K_ACTIVE);
+    if(!raw) return null;
+    const s = JSON.parse(raw);
+    if(!s || !Array.isArray(s.questions) || !s.questions.length || s.finished) return null;
+    if(!s.cfg || typeof s.cfg !== 'object') return null;
+    if(typeof s.index !== 'number' || s.index < 0 || s.index >= s.questions.length) s.index = 0;
+    return s;
+  }catch(e){ return null; }
+}
+function saveActive(){
+  if(!session || session.finished) return;
+  try{
+    const snap = {};
+    for(const k in session){ if(Object.prototype.hasOwnProperty.call(session, k)) snap[k] = session[k]; }
+    snap.elapsedMs = Math.max(0, Date.now() - session.started);
+    localStorage.setItem(K_ACTIVE, JSON.stringify(snap));
+  }catch(e){}
+}
+function clearActive(){ try{ localStorage.removeItem(K_ACTIVE); }catch(e){} }
 function recordResult(q){
   const stats = loadStats();
   const st = stats[q.qid] || {seen:0, ok:0};
@@ -493,6 +530,17 @@ function renderHome(){
   const wrong = loadWrong();
   const stats = loadStats();
   const wrongCount = wrong.size;
+  const active = loadActive();
+  let resumeHtml = '';
+  if(active){
+    const ansCount = active.questions.filter(function(q){ return q.selected && q.selected.length; }).length;
+    const elapsedMs = Number(active.elapsedMs) || 0;
+    resumeHtml = '<div class="resume-wrap"><div class="resume-card">' +
+      '<span class="resume-ico" aria-hidden="true">↻</span>' +
+      '<span class="resume-info"><b>上次未做完 · ' + esc(active.title) + '</b><small>已答 ' + ansCount + '/' + active.questions.length + ' 题 · 停在第 ' + (active.index + 1) + ' 题 · 已用 ' + fmtTime(elapsedMs / 1000) + '</small></span>' +
+      '<span class="resume-actions"><button type="button" class="btn btn-primary" data-action="resume-quiz">继续答题 →</button><button type="button" class="btn btn-resume-ghost" data-action="discard-resume">放弃</button></span>' +
+    '</div></div>';
+  }
 
   const cards = CHAPTERS.map(function(c){
     const single = c.questions.filter(function(q){ return q.type === 'single'; }).length;
@@ -537,6 +585,7 @@ function renderHome(){
         '</button>' +
       '</div>' +
     '</header>' +
+    resumeHtml +
     '<main class="home-grid">' +
       '<section class="chapters-sec">' +
         '<div class="sec-head">' +
@@ -734,6 +783,7 @@ function renderQuiz(){
     '</main>' +
     '<div class="qbottom"><div class="qbottom-inner">' + bottomHtml(q, s.index === total - 1) + '</div></div>' +
   '</div>';
+  saveActive();
 }
 
 /* ================= quiz actions ================= */
@@ -799,6 +849,7 @@ function finishSession(){
     if(!q.recorded){ recordResult(q); q.recorded = true; }
   });
   s.finished = true;
+  clearActive();
   ui.resultTab = s.questions.some(function(q){ return !q.ok; }) ? 'wrong' : 'all';
   renderResult();
   window.scrollTo(0, 0);
@@ -823,13 +874,51 @@ function openSheet(){
 }
 function exitQuiz(){
   if(!session) return;
+  saveActive();
   openConfirm({
     title: '退出本次答题？',
-    text: '当前答题进度不会保存，退出后需重新作答；交卷后才会批改并更新错题本。',
-    okText: '退出',
+    text: '作答进度会保留。回到首页后可点「继续上次答题」接着做；全部答完并交卷后才会显示答案。',
+    okText: '退出并保留进度',
     cancelText: '继续答题',
+    danger: false,
+    onOk: function(){ saveActive(); session = null; renderHome(); window.scrollTo(0, 0); }
+  });
+}
+function resumeActiveSession(){
+  const s = loadActive();
+  if(!s){ renderHome(); return; }
+  const elapsedMs = Number(s.elapsedMs) || 0;
+  delete s.elapsedMs;
+  s.started = Date.now() - (isFinite(elapsedMs) && elapsedMs > 0 ? elapsedMs : 0);
+  s.finished = false;
+  session = s;
+  renderQuiz();
+  window.scrollTo(0, 0);
+  startTimer();
+}
+function discardActiveSession(){
+  const s = loadActive();
+  if(!s){ renderHome(); return; }
+  openConfirm({
+    title: '放弃未完成的答题？',
+    text: '「' + s.title + '」的作答进度将被清除，无法恢复。',
+    okText: '放弃',
+    cancelText: '保留进度',
     danger: true,
-    onOk: function(){ session = null; renderHome(); window.scrollTo(0, 0); }
+    onOk: function(){ clearActive(); renderHome(); window.scrollTo(0, 0); }
+  });
+}
+function withActiveGuard(fn){
+  const s = loadActive();
+  if(!s){ fn(); return; }
+  const ansCount = s.questions.filter(function(q){ return q.selected && q.selected.length; }).length;
+  openConfirm({
+    title: '覆盖上次未完成的试卷？',
+    text: '「' + s.title + '」已答 ' + ansCount + '/' + s.questions.length + ' 题。开始新的答题会清除上次进度。',
+    okText: '覆盖并开始',
+    cancelText: '取消',
+    danger: true,
+    onOk: function(){ clearActive(); fn(); }
   });
 }
 
@@ -1004,12 +1093,14 @@ document.addEventListener('click', function(e){
     el.setAttribute('aria-checked', String(ui.shufO));
     updateStartBar(); return;
   }
-  if(a === 'start'){ startFromHome(); return; }
+  if(a === 'start'){ withActiveGuard(startFromHome); return; }
   if(a === 'start-wrong-all'){
     if(el.disabled) return;
-    startFromQids(Array.from(loadWrong()), {title: '错题重练', shufQ: true});
+    withActiveGuard(function(){ startFromQids(Array.from(loadWrong()), {title: '错题重练', shufQ: true}); });
     return;
   }
+  if(a === 'resume-quiz'){ resumeActiveSession(); return; }
+  if(a === 'discard-resume'){ discardActiveSession(); return; }
   if(a === 'select-opt'){ selectOption(el.dataset.key); return; }
   if(a === 'prev'){ goPrev(); return; }
   if(a === 'next'){ goNext(); return; }
@@ -1089,6 +1180,8 @@ document.addEventListener('keydown', function(e){
 });
 
 /* ================= boot ================= */
+window.addEventListener('pagehide', function(){ saveActive(); });
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') saveActive(); });
 renderHome();
 })();
 </script>
