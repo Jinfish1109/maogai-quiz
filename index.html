@@ -219,6 +219,10 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .hist-stats span{font-size:11.5px;color:var(--ink-3);letter-spacing:.04em}
 .hist-actions{display:flex;gap:8px;flex-wrap:wrap}
 .hist-chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.sort-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 2px 12px}
+.sort-label{font-size:12px;font-weight:700;color:var(--ink-3);letter-spacing:.04em}
+.sort-row .sort-seg{width:auto}
+.sort-row .sort-seg button{flex:none;padding:5px 10px;font-size:12px}
 .hist-chip{padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:600;border:1.5px solid var(--line);background:var(--paper-3);color:var(--ink-2);transition:background-color .15s,border-color .15s,color .15s}
 .hist-chip b{font-weight:700;opacity:.7;margin-left:2px}
 .hist-chip:hover{border-color:#b9a788;color:var(--ink)}
@@ -483,6 +487,15 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .modal-sub{margin:3px 0 0;font-size:12.5px;color:var(--ink-3)}
 .modal-text{font-size:14.5px;line-height:1.75;color:var(--ink-2);margin:10px 0 18px}
 .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+.export-result-actions{flex-wrap:wrap}
+.export-result-actions .btn{flex:1 1 auto;justify-content:center}
+.export-loading{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(28,20,15,.55);padding:18px}
+.el-card{display:flex;align-items:center;gap:12px;background:var(--paper-2);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 20px 50px rgba(20,12,8,.35);min-width:210px;max-width:calc(100vw - 36px)}
+.el-spin{width:22px;height:22px;border-radius:50%;border:3px solid #e3d8c7;border-top-color:var(--red);animation:spin .8s linear infinite;flex:none}
+.el-card b{display:block;font-size:14.5px;font-weight:700}
+.el-card small{display:block;font-size:12px;color:var(--ink-3);margin-top:2px;min-height:15px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.copy-fallback{width:100%;height:46vh;min-height:200px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:13px;line-height:1.65;color:var(--ink-2);background:var(--paper-3);resize:vertical}
 .sheet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px}
 .sheet-cell{height:42px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper-3);font-weight:700;font-size:13.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;transition:transform .12s,border-color .12s}
 .sheet-cell:hover{transform:translateY(-1px);border-color:#b9a788}
@@ -608,6 +621,8 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 }
 @media (max-width:680px){
   body{font-size:15.5px}
+  .modal-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(28,20,15,.62)}
+  .export-result-actions .btn{flex:1 1 100%}
   .hero{padding:22px 16px 13px;gap:10px}
   .seal{width:54px;height:54px;border-radius:10px}
   .seal span:first-child{font-size:17px}.seal span:last-child{font-size:11px}
@@ -697,7 +712,7 @@ const QUIZ = {"title":"毛泽东思想和中国特色社会主义理论体系概
 <script>
 (function(){
 'use strict';
-const APP_BUILD_ID = '20261224203348';
+const APP_BUILD_ID = '20261224204244';
 
 /* ================= helpers ================= */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -798,7 +813,23 @@ KNOWLEDGE.forEach(function(ch, ci){
 });
 
 /* ================= storage ================= */
-const K_WRONG = 'mg_wrong_v1', K_STATS = 'mg_stats_v1', K_ACTIVE = 'mg_active_v1', K_HIST = 'mg_wrong_history_v1', K_FAV = 'mg_favorites_v1', K_ORD = 'mg_opt_order_v1', K_NOTES = 'mg_notes_v1', K_KP_RECORDS = 'mg_kp_records_v1';
+const K_WRONG = 'mg_wrong_v1', K_STATS = 'mg_stats_v1', K_ACTIVE = 'mg_active_v1', K_HIST = 'mg_wrong_history_v1', K_FAV = 'mg_favorites_v1', K_ORD = 'mg_opt_order_v1', K_NOTES = 'mg_notes_v1', K_KP_RECORDS = 'mg_kp_records_v1', K_SORT = 'mg_wrong_sort_v1';
+let wrongSortMode = (function(){ try{ return localStorage.getItem(K_SORT) === 'time' ? 'time' : 'count'; }catch(e){ return 'count'; } })();
+function saveWrongSort(v){
+  wrongSortMode = v === 'time' ? 'time' : 'count';
+  try{ localStorage.setItem(K_SORT, wrongSortMode); }catch(e){}
+}
+function wrongSortLabel(){
+  return wrongSortMode === 'time' ? '最近答错时间从新到旧' : '答错次数从多到少';
+}
+function wrongSortHtml(page){
+  const opts = [['count', '错误次数多→少'], ['time', '最近答错新→旧']];
+  return '<div class="sort-row"><span class="sort-label">' + (page === 'wrongbook' ? '重练顺序' : '排序') + '</span><div class="seg sort-seg" role="group" aria-label="' + (page === 'wrongbook' ? '重练顺序' : '错题排序') + '">' +
+    opts.map(function(o){
+      return '<button type="button" data-action="sort-wrong" data-page="' + page + '" data-val="' + o[0] + '" aria-pressed="' + (wrongSortMode === o[0]) + '">' + o[1] + '</button>';
+    }).join('') +
+  '</div></div>';
+}
 function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 function loadWrong(){
@@ -915,7 +946,12 @@ function getHistoryList(){
     if(!q || !(rec.wrongCount > 0)) return;
     list.push({ q: q, rec: rec });
   });
-  list.sort(function(a, b){ return (b.rec.wrongCount || 0) - (a.rec.wrongCount || 0) || (b.rec.lastWrongAt || 0) - (a.rec.lastWrongAt || 0); });
+  list.sort(function(a, b){
+    if(wrongSortMode === 'time'){
+      return (b.rec.lastWrongAt || 0) - (a.rec.lastWrongAt || 0) || (b.rec.wrongCount || 0) - (a.rec.wrongCount || 0);
+    }
+    return (b.rec.wrongCount || 0) - (a.rec.wrongCount || 0) || (b.rec.lastWrongAt || 0) - (a.rec.lastWrongAt || 0);
+  });
   return list;
 }
 function getWrongSortedQids(){
@@ -925,7 +961,10 @@ function getWrongSortedQids(){
     const rec = hist[id] || {};
     return {id: id, n: rec.wrongCount || 0, t: rec.lastWrongAt || 0};
   });
-  arr.sort(function(a, b){ return b.n - a.n || b.t - a.t; });
+  arr.sort(function(a, b){
+    if(wrongSortMode === 'time') return b.t - a.t || b.n - a.n;
+    return b.n - a.n || b.t - a.t;
+  });
   return arr.map(function(x){ return x.id; });
 }
 function ensureHistorySeed(){
@@ -1743,10 +1782,11 @@ function renderWrongBook(){
           '<button type="button" class="btn btn-primary" data-action="wb-practice-all">全部重练（' + total + '）</button>' +
         '</div>' +
       '</div>' +
+      wrongSortHtml('wrongbook') +
       '<div class="wb-sec-head"><h2>按章节单独重练</h2><span>只列出有错题的章节</span></div>' +
       '<div class="wb-list">' + rows + '</div>' +
       (blankCount ? '<p class="wb-note">其余 ' + blankCount + ' 个章节暂无待巩固错题。</p>' : '') +
-      '<p class="wb-note">重练时选项顺序仍会打乱，答对的题会自动移出错题本，答错或未完成的题继续保留，并按答错次数优先排列。</p>';
+      '<p class="wb-note">重练时选项顺序仍会打乱，答对的题会自动移出错题本，答错或未完成的题继续保留，并按' + (wrongSortMode === 'time' ? '最近答错时间' : '答错次数') + '优先排列。</p>';
   }
 
   app.innerHTML =
@@ -1754,7 +1794,7 @@ function renderWrongBook(){
     '<div class="hist-top">' +
       '<div class="hist-bar">' +
         '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
-        '<div><h1 class="hist-title">错题本</h1><p class="hist-sub">当前待巩固错题 · 共 ' + total + ' 道 · 按答错次数从多到少排序</p></div>' +
+        '<div><h1 class="hist-title">错题本</h1><p class="hist-sub">当前待巩固错题 · 共 ' + total + ' 道 · 按' + wrongSortLabel() + '排序</p></div>' +
       '</div>' +
       content +
     '</div>' +
@@ -1828,7 +1868,7 @@ function renderHistory(){
         '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
         '<div><h1 class="hist-title">历史错题</h1><p class="hist-sub">' + (scoped
           ? '当前筛选：' + esc(scoped.label) + ' ' + esc(scoped.name) + ' · 共 ' + visible.length + ' 道 · 可单独重练本章'
-          : '记录所有答错过的题，按答错次数从多到少排序 · 共 ' + total + ' 道 · 点章节可单独重练') + '</p></div>' +
+          : '记录所有答错过的题，按' + wrongSortLabel() + '排序 · 共 ' + total + ' 道 · 点章节可单独重练') + '</p></div>' +
       '</div>' +
       (total ? '<div class="hist-summary">' +
         '<div class="hist-stats">' +
@@ -1848,6 +1888,7 @@ function renderHistory(){
           '<button type="button" class="btn btn-ghost" data-action="clear-history">清空历史</button>' +
         '</div>' +
       '</div>' +
+      wrongSortHtml('history') +
       '<div class="hist-chips">' + chips + '</div>' : '') +
       content +
     '</div>' +
@@ -2118,77 +2159,317 @@ function renderKnowledgePage(){
   window.scrollTo(0, 0);
 }
 
-/* ================= wrong export ================= */
+/* ================= wrong export (docx) ================= */
+let pendingExportFile = null;
+let exportBusy = false;
+
 function nowStamp(){
   const d = new Date();
   const p = function(n){ return String(n).padStart(2, '0'); };
   return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes());
 }
-function buildExportHtml(questions, withAnswers, scopeLabel){
-  const title = withAnswers ? '毛概错题练习（解析版）' : '毛概错题练习（原卷版）';
-  const d = new Date();
-  const p = function(n){ return String(n).padStart(2, '0'); };
-  const dateStr = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
-  const body = questions.map(function(q, i){
-    const typeLabel = q.type === 'single' ? '单选题' : '多选题';
-    const stem = String(q.stem || '').replace(/（　）/g, '（　　）');
-    const opts = q.options.map(function(o){
-      return '<div class="opt">' + o.key + '. ' + esc(o.text) + '</div>';
-    }).join('');
-    let ans = '';
-    if(withAnswers){
-      ans = '<div class="ans">【答案】' + q.answer.join('、') + '</div>' +
-        (q.explain ? '<div class="exp"><b>【解析】</b>' + esc(q.explain) + '</div>' : '');
-    }
-    return '<div class="q">' +
-      '<div class="qhead">' + (i + 1) + '. <span class="tag">[' + typeLabel + ']</span> <span class="chap">' + esc(q.chapterLabel || '') + '</span></div>' +
-      '<div class="stem">' + esc(stem) + '</div>' +
-      '<div class="opts">' + opts + '</div>' +
-      ans +
-    '</div>';
-  }).join('');
-  return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
-    '<head><meta charset="utf-8"><title>' + title + '</title>' +
-    '<style>' +
-      '@page{size:A4;margin:2cm 2.2cm;}' +
-      'body{font-family:"SimSun","宋体",serif;font-size:12pt;line-height:1.75;color:#000;}' +
-      'h1{font-family:"SimHei","黑体",sans-serif;font-size:18pt;text-align:center;margin:0 0 6pt;}' +
-      '.meta{font-size:10.5pt;color:#555;text-align:center;margin:2pt 0;}' +
-      '.rule{border-bottom:1px solid #999;margin:8pt 0 14pt;}' +
-      '.q{margin:0 0 14pt;page-break-inside:avoid;}' +
-      '.qhead{font-weight:bold;font-size:11.5pt;margin-bottom:3pt;}' +
-      '.tag{font-weight:normal;color:#8b1a1a;}.chap{font-weight:normal;color:#666;font-size:10pt;}' +
-      '.stem{margin:0 0 4pt;font-size:12pt;}' +
-      '.opt{margin:2pt 0 2pt 1.4em;text-indent:-1.4em;}' +
-      '.ans{margin-top:6pt;color:#8b1a1a;font-weight:bold;}' +
-      '.exp{margin-top:3pt;padding:4pt 6pt;background:#f5f5f5;border-left:3px solid #bbb;font-size:10.5pt;line-height:1.65;color:#333;}' +
-    '</style></head><body>' +
-    '<h1>' + title + '</h1>' +
-    '<p class="meta">导出范围：' + esc(scopeLabel) + ' · 共 ' + questions.length + ' 题 · 导出时间：' + dateStr + '</p>' +
-    '<p class="meta">' + (withAnswers ? '本文件含正确答案与解析，建议先做原卷再对照复习。' : '本卷不含答案与解析，可直接打印或复制作答。') + '</p>' +
-    '<div class="rule"></div>' +
-    body +
-    '</body></html>';
+function isMobileExport(){
+  return /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.matchMedia('(max-width: 1024px)').matches);
 }
-function downloadDoc(filename, content){
+function docxEscape(s){
+  return esc(String(s == null ? '' : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''));
+}
+function docxRun(text, o){
+  o = o || {};
+  const props = [];
+  if(o.b) props.push('<w:b/><w:bCs/>');
+  if(o.font) props.push('<w:rFonts w:ascii="' + o.font.a + '" w:hAnsi="' + o.font.a + '" w:eastAsia="' + o.font.e + '" w:cs="' + o.font.a + '"/>');
+  if(o.color) props.push('<w:color w:val="' + o.color + '"/>');
+  if(o.sz) props.push('<w:sz w:val="' + o.sz + '"/><w:szCs w:val="' + o.sz + '"/>');
+  return '<w:r>' + (props.length ? '<w:rPr>' + props.join('') + '</w:rPr>' : '') + '<w:t xml:space="preserve">' + docxEscape(text) + '</w:t></w:r>';
+}
+function docxPara(runs, pPr){
+  return '<w:p>' + (pPr ? '<w:pPr>' + pPr + '</w:pPr>' : '') + runs + '</w:p>';
+}
+function questionDocxXml(q, i, withAnswers){
+  const typeLabel = q.type === 'single' ? '单选题' : '多选题';
+  const stem = String(q.stem || '').replace(/（　）/g, '（　　）');
+  let out = docxPara(
+    docxRun((i + 1) + '. ', {b: true, sz: 23}) +
+    docxRun('[' + typeLabel + '] ', {b: true, sz: 23, color: '8B1A1A'}) +
+    docxRun(q.chapterLabel || '', {sz: 20, color: '666666'}),
+    '<w:keepNext/><w:spacing w:before="0" w:after="40" w:line="320" w:lineRule="auto"/>'
+  );
+  out += docxPara(docxRun(stem, {sz: 24}), '<w:keepNext/><w:spacing w:before="0" w:after="40" w:line="340" w:lineRule="auto"/>');
+  q.options.forEach(function(o){
+    out += docxPara(docxRun(o.key + '. ' + o.text, {sz: 24}), '<w:spacing w:before="0" w:after="16" w:line="330" w:lineRule="auto"/><w:ind w:left="420" w:hanging="420"/>');
+  });
+  if(withAnswers){
+    out += docxPara(docxRun('【答案】' + q.answer.join('、'), {b: true, sz: 24, color: '8B1A1A'}), '<w:keepNext/><w:spacing w:before="60" w:after="30" w:line="330" w:lineRule="auto"/>');
+    if(q.explain){
+      out += docxPara(
+        docxRun('【解析】', {b: true, sz: 21, color: '333333'}) + docxRun(q.explain, {sz: 21, color: '333333'}),
+        '<w:pBdr><w:left w:val="single" w:sz="18" w:space="6" w:color="B8B8B8"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="F5F5F5"/><w:spacing w:before="40" w:after="20" w:line="310" w:lineRule="auto"/><w:ind w:left="140" w:right="140"/>'
+      );
+    }
+  }
+  out += '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="200" w:lineRule="exact"/></w:pPr></w:p>';
+  return out;
+}
+const DOCX_CONTENT_TYPES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+  '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+  '<Default Extension="xml" ContentType="application/xml"/>' +
+  '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+  '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+  '</Types>';
+const DOCX_ROOT_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+  '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+  '</Relationships>';
+const DOCX_DOC_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+  '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+  '</Relationships>';
+const DOCX_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+  '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="宋体" w:cs="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="en-US" w:eastAsia="zh-CN"/></w:rPr></w:rPrDefault>' +
+  '<w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="340" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+  '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+  '</w:styles>';
+
+let crcTable = null;
+function crc32(bytes){
+  if(!crcTable){
+    crcTable = new Uint32Array(256);
+    for(let n = 0; n < 256; n++){
+      let c = n;
+      for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      crcTable[n] = c >>> 0;
+    }
+  }
+  let crc = 0xFFFFFFFF;
+  for(let i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function buildZipBlob(entries){
+  const enc = new TextEncoder();
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  entries.forEach(function(e){
+    const nameBytes = enc.encode(e.name);
+    const data = e.data;
+    const crc = crc32(data);
+    const lh = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0x21, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    lh.set(nameBytes, 30);
+    parts.push(lh, data);
+    const ch = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0x21, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nameBytes, 46);
+    central.push(ch);
+    offset += lh.length + data.length;
+  });
+  let cdSize = 0;
+  central.forEach(function(c){ cdSize += c.length; });
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, central.length, true);
+  ev.setUint16(10, central.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+  return new Blob(parts.concat(central, [eocd]), {type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+function buildExportDocx(questions, withAnswers, scopeLabel, onProgress){
+  return new Promise(function(resolve, reject){
+    try{
+      const title = withAnswers ? '毛概错题练习（解析版）' : '毛概错题练习（原卷版）';
+      const d = new Date();
+      const p = function(n){ return String(n).padStart(2, '0'); };
+      const dateStr = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+      const black = {a: 'SimHei', e: '黑体'};
+      const head = docxPara(docxRun(title, {b: true, sz: 36, font: black}), '<w:spacing w:before="0" w:after="100" w:line="380" w:lineRule="auto"/><w:jc w:val="center"/>') +
+        docxPara(docxRun('导出范围：' + scopeLabel + ' · 共 ' + questions.length + ' 题 · 导出时间：' + dateStr, {sz: 21, color: '555555'}), '<w:spacing w:before="0" w:after="30" w:line="280" w:lineRule="auto"/><w:jc w:val="center"/>') +
+        docxPara(docxRun(withAnswers ? '本文件含正确答案与解析，建议先做原卷再对照复习。' : '本卷不含答案与解析，可直接打印或复制作答。', {sz: 21, color: '555555'}), '<w:spacing w:before="0" w:after="40" w:line="280" w:lineRule="auto"/><w:jc w:val="center"/>') +
+        docxPara('', '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr><w:spacing w:before="60" w:after="180" w:line="120" w:lineRule="exact"/>');
+      const chunks = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + head];
+      const total = questions.length;
+      let i = 0;
+      const step = function(){
+        try{
+          const end = Math.min(total, i + 16);
+          for(; i < end; i++) chunks.push(questionDocxXml(questions[i], i, withAnswers));
+          if(onProgress) onProgress(total ? i / total : 1);
+          if(i < total){ setTimeout(step, 0); return; }
+          chunks.push('<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1247" w:bottom="1440" w:left="1247" w:header="851" w:footer="992" w:gutter="0"/></w:sectPr></w:body></w:document>');
+          const enc = new TextEncoder();
+          const blob = buildZipBlob([
+            {name: '[Content_Types].xml', data: enc.encode(DOCX_CONTENT_TYPES)},
+            {name: '_rels/.rels', data: enc.encode(DOCX_ROOT_RELS)},
+            {name: 'word/_rels/document.xml.rels', data: enc.encode(DOCX_DOC_RELS)},
+            {name: 'word/styles.xml', data: enc.encode(DOCX_STYLES)},
+            {name: 'word/document.xml', data: enc.encode(chunks.join(''))}
+          ]);
+          resolve(blob);
+        }catch(err){ reject(err); }
+      };
+      step();
+    }catch(err){ reject(err); }
+  });
+}
+function buildExportPlainText(questions, withAnswers, scopeLabel){
+  const lines = [];
+  lines.push(withAnswers ? '毛概错题练习（解析版）' : '毛概错题练习（原卷版）');
+  lines.push('导出范围：' + scopeLabel + ' · 共 ' + questions.length + ' 题');
+  lines.push('');
+  questions.forEach(function(q, i){
+    lines.push((i + 1) + '. [' + (q.type === 'single' ? '单选题' : '多选题') + '] ' + (q.chapterLabel || ''));
+    lines.push(String(q.stem || '').replace(/（　）/g, '（　　）'));
+    q.options.forEach(function(o){ lines.push(o.key + '. ' + o.text); });
+    if(withAnswers){
+      lines.push('【答案】' + q.answer.join('、'));
+      if(q.explain) lines.push('【解析】' + q.explain);
+    }
+    lines.push('');
+  });
+  return lines.join('\n');
+}
+function showExportLoading(text, pct){
+  let el = document.getElementById('export-loading');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'export-loading';
+    el.className = 'export-loading';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<div class="el-card"><span class="el-spin" aria-hidden="true"></span><div><b id="export-loading-txt"></b><small id="export-loading-sub"></small></div></div>';
+    document.body.appendChild(el);
+  }
+  document.getElementById('export-loading-txt').textContent = text || '正在生成 Word 文档…';
+  document.getElementById('export-loading-sub').textContent = pct != null ? Math.round(pct * 100) + '%' : '';
+}
+function hideExportLoading(){
+  const el = document.getElementById('export-loading');
+  if(el) el.remove();
+}
+function triggerBlobDownload(blob, filename){
   try{
-    const blob = new Blob(['\ufeff', content], {type: 'application/msword;charset=utf-8'});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
+    a.rel = 'noopener';
+    a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
-    setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
-    toast('已开始下载：' + filename);
+    setTimeout(function(){ if(a.parentNode) document.body.removeChild(a); URL.revokeObjectURL(url); }, 5000);
+    return true;
   }catch(e){
-    toast('导出失败，请更换浏览器重试');
+    return false;
   }
 }
 function exportWrongQuestions(questions, withAnswers, scopeLabel){
   if(!questions || !questions.length){ toast('没有可导出的错题'); return; }
-  const fname = '毛概错题_' + (withAnswers ? '解析版' : '原卷版') + '_' + nowStamp() + '.doc';
-  downloadDoc(fname, buildExportHtml(questions, withAnswers, scopeLabel));
+  if(exportBusy) return;
+  exportBusy = true;
+  const fname = '毛概错题_' + (withAnswers ? '解析版' : '原卷版') + '_' + nowStamp() + '.docx';
+  showExportLoading('正在生成 Word 文档…', 0);
+  buildExportDocx(questions, withAnswers, scopeLabel, function(p){
+    showExportLoading('正在生成 Word 文档…', p);
+  }).then(function(blob){
+    hideExportLoading();
+    exportBusy = false;
+    pendingExportFile = {blob: blob, filename: fname, questions: questions, withAnswers: withAnswers, scopeLabel: scopeLabel, file: null};
+    if(isMobileExport()){
+      try{ pendingExportFile.file = new File([blob], fname, {type: blob.type}); }catch(e){}
+      openExportResultModal();
+    } else {
+      const ok = triggerBlobDownload(blob, fname);
+      toast(ok ? '已开始下载：' + fname : '导出失败，请更换浏览器重试');
+    }
+  }).catch(function(){
+    hideExportLoading();
+    exportBusy = false;
+    toast('导出失败，请重试');
+  });
+}
+function openExportResultModal(){
+  const f = pendingExportFile;
+  if(!f) return;
+  const canShare = !!(f.file && navigator.canShare && navigator.share && navigator.canShare({files: [f.file]}));
+  const sizeKb = Math.max(1, Math.round(f.blob.size / 1024));
+  openModal(
+    '<div class="modal-head"><div><h3 class="modal-title">Word 文档已生成</h3><p class="modal-sub">' + esc(f.filename) + ' · 约 ' + sizeKb + ' KB · 共 ' + f.questions.length + ' 题</p></div>' +
+    '<button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">✕</button></div>' +
+    '<p class="modal-text">新版导出为真正的 <b>.docx</b> Word 文档，手机打开更快、不卡顿。' +
+    (canShare ? '点下方按钮可保存到手机，或直接发送到 WPS / 微信。' : '点下方按钮下载；如果微信里下载没有反应，请点右上角「…」→「在浏览器打开」后再导出，或先用「复制文字版」。') + '</p>' +
+    '<div class="modal-actions export-result-actions">' +
+      (canShare
+        ? '<button type="button" class="btn btn-primary" data-action="export-share">分享 / 保存到手机</button>'
+        : '<button type="button" class="btn btn-primary" data-action="export-download">下载 Word 文档</button>') +
+      (canShare ? '<button type="button" class="btn btn-ghost" data-action="export-download">直接下载</button>' : '') +
+      '<button type="button" class="btn btn-ghost" data-action="export-copy">复制文字版</button>' +
+    '</div>'
+  );
+}
+function showCopyFallback(text){
+  openModal(
+    '<div class="modal-head"><div><h3 class="modal-title">复制文字版</h3><p class="modal-sub">当前浏览器不支持一键复制，请长按下方文字全选后复制</p></div>' +
+    '<button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">✕</button></div>' +
+    '<textarea class="copy-fallback" readonly aria-label="错题文字版">' + esc(text) + '</textarea>'
+  );
+  const ta = document.querySelector('.copy-fallback');
+  if(ta){
+    ta.focus();
+    try{ ta.select(); ta.setSelectionRange(0, ta.value.length); }catch(e){}
+  }
+}
+function copyPlainText(text){
+  const done = function(ok){ if(ok) toast('已复制文字版，可粘贴到备忘录或微信'); else showCopyFallback(text); };
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    if(ok){ done(true); return; }
+  }catch(e){}
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(false); });
+  } else done(false);
 }
 function getPendingWrongQuestions(){
   const wrong = loadWrong();
@@ -2207,7 +2488,7 @@ function openExportModal(){
       '</div></div>';
   };
   openModal(
-    '<div class="modal-head"><div><h3 class="modal-title">导出错题</h3><p class="modal-sub">导出为 Word 文档（.doc），可用 Word / WPS 打开或打印</p></div>' +
+    '<div class="modal-head"><div><h3 class="modal-title">导出错题</h3><p class="modal-sub">导出为 Word 文档（.docx），手机 / 电脑都能快速打开</p></div>' +
     '<button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">✕</button></div>' +
     '<p class="modal-text"><b>原卷版</b>：只有题目和选项，不含答案；<b>解析版</b>：在每题后附正确答案和详细解析。</p>' +
     group('全部历史错题', all, 'all') +
@@ -2811,6 +3092,33 @@ document.addEventListener('click', function(e){
     exportWrongQuestions(list, withAns, scope === 'pending' ? '当前待巩固错题（错题本）' : '全部历史错题');
     return;
   }
+  if(a === 'export-share'){
+    const f = pendingExportFile;
+    if(!f || !f.file || !navigator.share){ toast('当前浏览器不支持分享，请点「直接下载」'); return; }
+    try{
+      navigator.share({files: [f.file], title: f.filename}).then(function(){
+        closeModal();
+      }).catch(function(err){
+        if(err && err.name === 'AbortError') return;
+        toast('分享未成功，请点「直接下载」或「复制文字版」');
+      });
+    }catch(e){ toast('分享未成功，请点「直接下载」或「复制文字版」'); }
+    return;
+  }
+  if(a === 'export-download'){
+    const f = pendingExportFile;
+    if(!f) return;
+    closeModal();
+    const ok = triggerBlobDownload(f.blob, f.filename);
+    toast(ok ? '已开始下载：' + f.filename : '下载失败，请改用「复制文字版」');
+    return;
+  }
+  if(a === 'export-copy'){
+    const f = pendingExportFile;
+    if(!f) return;
+    copyPlainText(buildExportPlainText(f.questions, f.withAnswers, f.scopeLabel));
+    return;
+  }
   if(a === 'export-history'){
     const all = getHistoryList();
     if(!all.length){ toast('没有可导出的错题'); return; }
@@ -2943,6 +3251,15 @@ document.addEventListener('click', function(e){
     return;
   }
   if(a === 'hist-filter'){ ui.histChapter = Number(el.dataset.ch || 0); renderHistory(); return; }
+  if(a === 'sort-wrong'){
+    const val = el.dataset.val === 'time' ? 'time' : 'count';
+    const page = el.dataset.page === 'history' ? 'history' : 'wrongbook';
+    if(val !== wrongSortMode) saveWrongSort(val);
+    const y = window.scrollY || 0;
+    if(page === 'history') renderHistory(); else renderWrongBook();
+    window.scrollTo(0, y);
+    return;
+  }
   if(a === 'practice-history-scope' || a === 'practice-history-scope-pending'){
     const chId = ui.histChapter;
     const ch = chId ? CH_BY_ID.get(chId) : null;
