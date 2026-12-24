@@ -413,6 +413,9 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .timer{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink-2);background:var(--paper-3);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;flex:none}
 .timer svg{width:14px;height:14px;opacity:.7}
 .sheet-btn b{font-weight:700;color:var(--ink);margin-left:2px}
+.early-btn{flex:none;font-weight:700}
+.qbottom .early-btn{margin-left:auto}
+.sheet-foot{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line-2);display:flex;justify-content:flex-end}
 .progress-track{height:4px;background:#e3d9c7;overflow:hidden}
 .progress-fill{height:100%;background:linear-gradient(90deg,var(--red-deep),var(--red) 60%,#c99a4c);width:0;transition:width .35s cubic-bezier(.2,.7,.3,1);border-radius:0 99px 99px 0}
 .qmain{flex:1;width:100%;max-width:860px;margin:0 auto;padding:26px 20px 140px}
@@ -668,6 +671,9 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
   .qtop-sub{font-size:11px}
   .timer{padding:5px 8px;font-size:12px}
   .sheet-btn{padding:6px 9px;font-size:12px}
+  .early-btn{padding:6px 9px;font-size:12px}
+  .qbottom .early-btn{padding:10px 13px;font-size:13.5px}
+  .sheet-foot .btn{width:100%}
   .qmain{padding:16px 12px 150px}
   .qcard{padding:18px 16px 20px;border-radius:16px}
   .qhead{gap:10px;margin-bottom:12px}
@@ -712,7 +718,7 @@ const QUIZ = {"title":"毛泽东思想和中国特色社会主义理论体系概
 <script>
 (function(){
 'use strict';
-const APP_BUILD_ID = '20261224204406';
+const APP_BUILD_ID = '20261224205139';
 
 /* ================= helpers ================= */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -1365,19 +1371,22 @@ function feedbackHtml(q){
 }
 function bottomHtml(q, isLast){
   const prev = '<button type="button" class="btn btn-ghost" data-action="prev"' + (session.index === 0 ? ' disabled' : '') + '>← 上一题</button>';
+  const early = '<button type="button" class="btn btn-outline-red early-btn" data-action="early-submit" title="提前交卷查看成绩">交卷</button>';
   if(q.type === 'multi' && !q.submitted){
     return prev +
       '<span class="kb-hint">多选题：选好后点右侧按钮确认</span>' +
-      '<button type="button" class="btn btn-primary" data-action="confirm-answer"' + (q.selected.length ? '' : ' disabled') + '>确认答案</button>';
+      '<button type="button" class="btn btn-primary" data-action="confirm-answer"' + (q.selected.length ? '' : ' disabled') + '>确认答案</button>' +
+      early;
   }
   if(q.submitted){
     return prev +
       '<span class="kb-hint">' + (q.ok ? '答对了，继续加油' : '已收入错题本，稍后重练') + '</span>' +
       (isLast
         ? '<button type="button" class="btn btn-primary" data-action="finish-practice">完成练习 →</button>'
-        : '<button type="button" class="btn btn-primary" data-action="next">下一题 →</button>');
+        : '<button type="button" class="btn btn-primary" data-action="next">下一题 →</button>') +
+      early;
   }
-  return prev + '<span class="kb-hint">单选题：点击选项立即判分</span>';
+  return prev + '<span class="kb-hint">单选题：点击选项立即判分</span>' + early;
 }
 function renderQuiz(){
   const s = session; if(!s) return;
@@ -1510,6 +1519,7 @@ function finishSession(){
 function openSheet(){
   const s = session; if(!s) return;
   const answered = s.questions.filter(function(q){ return q.selected.length > 0 || q.submitted; }).length;
+  const submittedCount = s.questions.filter(function(q){ return q.submitted; }).length;
   const cells = s.questions.map(function(q, i){
     let cls = 'sheet-cell';
     const has = q.submitted || q.selected.length > 0;
@@ -1523,8 +1533,34 @@ function openSheet(){
     '<div class="modal-head"><div><h3 class="modal-title">答题卡</h3><p class="modal-sub">' + esc(s.title) + ' · ' + answered + '/' + s.questions.length + ' 已作答</p></div>' +
     '<button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">✕</button></div>' +
     '<div class="sheet-grid">' + cells + '</div>' +
-    '<div class="sheet-legend">' + legend + '</div>'
+    '<div class="sheet-legend">' + legend + '</div>' +
+    '<div class="sheet-foot"><button type="button" class="btn btn-outline-red" data-action="early-submit">提前交卷（已提交 ' + submittedCount + '/' + s.questions.length + '）</button></div>'
   );
+}
+function earlySubmit(){
+  const s = session; if(!s || s.finished) return;
+  const total = s.questions.length;
+  const unsubmitted = s.questions.filter(function(q){ return !q.submitted; });
+  const unanswered = unsubmitted.filter(function(q){ return !q.selected.length; }).length;
+  const unconfirmed = unsubmitted.length - unanswered;
+  const submitted = total - unsubmitted.length;
+  let text;
+  if(!unsubmitted.length){
+    text = '全部 ' + total + ' 题已提交，确认交卷并查看成绩？';
+  } else {
+    text = '已提交 ' + submitted + '/' + total + ' 题。' +
+      (unanswered ? '未作答的 ' + unanswered + ' 题将按错误计入成绩并收入错题本；' : '') +
+      (unconfirmed ? '尚未确认的 ' + unconfirmed + ' 道题将按已选选项判分；' : '') +
+      '交卷后不能继续作答。';
+  }
+  openConfirm({
+    title: '提前交卷？',
+    text: text,
+    okText: '确认交卷',
+    cancelText: '继续答题',
+    danger: true,
+    onOk: function(){ finishSession(); }
+  });
 }
 function exitQuiz(){
   if(!session) return;
@@ -3296,6 +3332,7 @@ document.addEventListener('click', function(e){
     return;
   }
   if(a === 'open-sheet'){ openSheet(); return; }
+  if(a === 'early-submit'){ earlySubmit(); return; }
   if(a === 'jump'){
     if(!session) return;
     const idx = Number(el.dataset.idx);
