@@ -106,6 +106,9 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .wrong-entry.fav-entry .we-ico{background:#fbf0cf;color:#a06c0c;font-size:17px}
 .wrong-entry.fav-entry:hover:not(:disabled){border-color:#c9a34d}
 .wrong-entry.fav-entry .we-arrow{color:#a06c0c}
+.wrong-entry.note-entry .we-ico{background:#e9efe9;color:#3f5a48;font-size:15px}
+.wrong-entry.note-entry:hover:not(:disabled){border-color:#9fb39f}
+.wrong-entry.note-entry .we-arrow{color:#3f5a48}
 .we-txt{display:flex;flex-direction:column;line-height:1.35;flex:1;min-width:0}
 .we-txt b{font-size:14px}
 .we-txt small{font-size:12px;color:var(--ink-3)}
@@ -209,6 +212,35 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .star-btn.on{background:var(--gold-soft);border-color:#d8b35c;color:#8a6216}
 .star-btn.on svg{fill:#e0a21f;stroke:#b27a12}
 .fav-actions{margin-top:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.note-btn{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border-radius:99px;border:1.5px solid var(--line);background:var(--paper-3);color:var(--ink-2);font-size:12px;font-weight:700;transition:all .15s;flex:none}
+.note-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.note-btn:hover{border-color:#9fb39f;color:#3f5a48;background:#fffdf8}
+.note-btn.has{background:#e9efe9;border-color:#aebfab;color:#3f5a48}
+.notebook-top{max-width:820px;margin:0 auto;padding:24px 20px 50px}
+.notebook-bar{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.nb-title{font-family:var(--serif);font-size:24px;font-weight:700;margin:0;line-height:1.25}
+.nb-sub{margin:3px 0 0;font-size:12.5px;color:var(--ink-3)}
+.composer{background:var(--paper-2);border:1.5px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow-sm);margin-bottom:16px}
+.note-input,.note-edit{width:100%;border:1.5px solid var(--line);border-radius:11px;background:var(--paper-3);padding:11px 12px;font:inherit;font-size:14.5px;line-height:1.65;color:var(--ink);resize:vertical}
+.note-input{min-height:104px}
+.note-edit{min-height:118px}
+.note-input:focus,.note-edit:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(160,122,56,.15)}
+.composer-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}
+.note-hint{font-size:11.5px;color:var(--ink-3)}
+.note-card{background:var(--paper-2);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow-sm)}
+.note-text{font-size:14.5px;line-height:1.75;color:var(--ink);word-break:break-word}
+.note-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--ink-3)}
+.note-tag{background:var(--gold-soft);border:1px solid #e2cf9f;color:#7a5310;border-radius:99px;padding:1px 8px;font-weight:600}
+.note-act{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.quick-stem{font-size:13px;line-height:1.6;color:var(--ink-2);background:var(--paper);border:1px solid var(--line-2);border-radius:10px;padding:9px 11px;margin-bottom:12px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.quick-notes{margin-top:18px;border-top:1px dashed var(--line-2);padding-top:12px}
+.qn-title{font-size:12px;font-weight:700;color:var(--ink-3);letter-spacing:.05em;margin-bottom:8px}
+.qn-item{background:var(--paper);border:1px solid var(--line-2);border-radius:10px;padding:9px 11px;margin-bottom:7px}
+.qn-text{font-size:13.5px;line-height:1.65;color:var(--ink);word-break:break-word}
+.qn-foot{display:flex;justify-content:space-between;align-items:center;margin-top:5px;font-size:11px;color:var(--ink-3)}
+.note-empty-actions{margin-top:16px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,10px);background:rgba(35,25,18,.95);color:#f8f1e5;padding:9px 16px;border-radius:99px;font-size:13px;font-weight:600;z-index:90;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;box-shadow:0 10px 26px rgba(25,15,10,.25);white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- quiz ---------- */
 .quiz{min-height:100vh;display:flex;flex-direction:column}
@@ -396,6 +428,10 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
   .settings-card h2{margin-bottom:2px}
   .sec-head{margin-bottom:10px}
   .sec-head h2{font-size:19px}
+  .notebook-top{padding:16px 12px 36px}
+  .nb-title{font-size:21px}
+  .composer{padding:12px}
+  .note-act{width:100%;margin-left:0;justify-content:flex-end}
   .hist-top{padding:16px 12px 36px}
   .hist-title{font-size:21px}
   .hist-summary{padding:14px}
@@ -535,7 +571,7 @@ const TOTAL_SINGLE = ALL.filter(function(q){ return q.type === 'single'; }).leng
 const TOTAL_MULTI = ALL.length - TOTAL_SINGLE;
 
 /* ================= storage ================= */
-const K_WRONG = 'mg_wrong_v1', K_STATS = 'mg_stats_v1', K_ACTIVE = 'mg_active_v1', K_HIST = 'mg_wrong_history_v1', K_FAV = 'mg_favorites_v1', K_ORD = 'mg_opt_order_v1';
+const K_WRONG = 'mg_wrong_v1', K_STATS = 'mg_stats_v1', K_ACTIVE = 'mg_active_v1', K_HIST = 'mg_wrong_history_v1', K_FAV = 'mg_favorites_v1', K_ORD = 'mg_opt_order_v1', K_NOTES = 'mg_notes_v1';
 function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 function loadWrong(){
@@ -569,6 +605,31 @@ function toggleFav(qid){
   else { favs[qid] = {starredAt: Date.now()}; on = true; }
   saveFavs(favs);
   return on;
+}
+function loadNotes(){
+  const arr = lsGet(K_NOTES, []);
+  return Array.isArray(arr) ? arr.filter(function(n){ return n && typeof n.text === 'string' && n.text.trim(); }) : [];
+}
+function saveNotes(arr){ lsSet(K_NOTES, arr); }
+function addNote(text, qid, label){
+  const arr = loadNotes();
+  const now = Date.now();
+  const note = {id: 'n' + now + Math.random().toString(36).slice(2, 7), text: text, createdAt: now, updatedAt: now, qid: qid || '', label: label || ''};
+  arr.push(note);
+  saveNotes(arr);
+  return note;
+}
+function updateNoteText(id, text){
+  const arr = loadNotes();
+  const n = arr.find(function(x){ return x.id === id; });
+  if(n){ n.text = text; n.updatedAt = Date.now(); saveNotes(arr); }
+}
+function deleteNote(id){
+  const arr = loadNotes().filter(function(x){ return x.id !== id; });
+  saveNotes(arr);
+}
+function notesForQid(qid){
+  return loadNotes().filter(function(n){ return n.qid === qid; }).sort(function(a, b){ return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0); });
 }
 function getFavList(){
   const favs = loadFavs();
@@ -677,7 +738,8 @@ const ui = {
   shufO: true,
   resultTab: 'wrong',
   histChapter: 0,
-  favChapter: 0
+  favChapter: 0,
+  editNoteId: null
 };
 let session = null;
 let timerId = null;
@@ -713,6 +775,7 @@ function renderHome(){
   const wrongCount = wrong.size;
   const histCount = getHistoryList().length;
   const favCount = getFavList().length;
+  const noteCount = loadNotes().length;
   const active = loadActive();
   let resumeHtml = '';
   if(active){
@@ -774,6 +837,11 @@ function renderHome(){
         '<button type="button" class="wrong-entry fav-entry" data-action="open-favorites">' +
           '<span class="we-ico">★</span>' +
           '<span class="we-txt"><b>收藏夹</b><small>' + (favCount ? '已收藏 ' + favCount + ' 道 · 点此查看' : '给题目标星，方便集中复习') + '</small></span>' +
+          '<span class="we-arrow">→</span>' +
+        '</button>' +
+        '<button type="button" class="wrong-entry note-entry" data-action="open-notebook">' +
+          '<span class="we-ico">笔</span>' +
+          '<span class="we-txt"><b>笔记本</b><small>' + (noteCount ? '已记 ' + noteCount + ' 条笔记 · 点此查看' : '随手记笔记，随时翻看') + '</small></span>' +
           '<span class="we-arrow">→</span>' +
         '</button>' +
       '</div>' +
@@ -1000,6 +1068,10 @@ function renderQuiz(){
                 return '<button type="button" class="star-btn' + (fav ? ' on' : '') + '" data-action="toggle-fav" aria-pressed="' + fav + '" aria-label="' + (fav ? '取消收藏' : '收藏本题') + '" title="' + (fav ? '取消收藏' : '收藏本题') + '">' +
                   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8L3.5 9.6l5.9-.9z"/></svg>' +
                   '<span class="star-txt">' + (fav ? '已收藏' : '收藏') + '</span>' +
+                '</button>' +
+                '<button type="button" class="note-btn' + (notesForQid(q.qid).length ? ' has' : '') + '" data-action="quick-note" aria-label="记笔记" title="记笔记">' +
+                  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>' +
+                  '<span class="note-txt">笔记' + (notesForQid(q.qid).length ? ' ' + notesForQid(q.qid).length : '') + '</span>' +
                 '</button>';
               })() +
             '</div>' +
@@ -1412,6 +1484,123 @@ function renderFavorites(){
   window.scrollTo(0, 0);
 }
 
+/* ================= notebook ================= */
+function toast(msg){
+  let el = document.getElementById('toast');
+  if(!el){ el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ el.classList.remove('show'); }, 2000);
+}
+function renderNotebook(){
+  clearInterval(timerId); timerId = null; session = null;
+  document.title = '笔记本 · 毛概刷题';
+  const notes = loadNotes().sort(function(a, b){ return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0); });
+  let listHtml;
+  if(!notes.length){
+    listHtml = '<div class="empty-ok"><div class="eo-ico">笔</div><h3>还没有笔记</h3><p>做题时点题目右上角的「笔记」，或者在上面的输入框里随手记下知识点、易错点和复习心得，都会保存在这里。</p></div>';
+  } else {
+    listHtml = notes.map(function(n){
+      const editing = ui.editNoteId === n.id;
+      if(editing){
+        return '<div class="note-card">' +
+          '<textarea id="note-edit-input" class="note-edit" rows="4">' + esc(n.text) + '</textarea>' +
+          '<div class="note-foot"><span>编辑笔记</span><div class="note-act">' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="cancel-edit-note">取消</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" data-action="save-edit-note" data-id="' + esc(n.id) + '">保存修改</button>' +
+          '</div></div>' +
+        '</div>';
+      }
+      const q = n.qid ? BY_ID.get(n.qid) : null;
+      const qTag = q ? '<span class="note-tag">' + esc(q.chapterLabel) + ' · ' + (q.type === 'single' ? '单选' : '多选') + '第' + q.num + '题</span>' : '';
+      const editMark = n.updatedAt && n.createdAt && (n.updatedAt - n.createdAt > 5000) ? ' · 编辑于 ' + fmtDateTime(n.updatedAt) : '';
+      return '<div class="note-card">' +
+        '<div class="note-text">' + esc(n.text).replace(/\n/g, '<br>') + '</div>' +
+        '<div class="note-foot">' +
+          '<span>' + fmtDateTime(n.updatedAt || n.createdAt) + editMark + '</span>' + qTag +
+          '<div class="note-act">' +
+            (q ? '<button type="button" class="btn btn-ghost btn-sm" data-action="practice-note-q" data-qid="' + esc(q.qid) + '">练这题</button>' : '') +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="edit-note" data-id="' + esc(n.id) + '">编辑</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="delete-note" data-id="' + esc(n.id) + '">删除</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  app.innerHTML =
+  '<div class="page">' +
+    '<div class="notebook-top">' +
+      '<div class="notebook-bar">' +
+        '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
+        '<div><h1 class="nb-title">笔记本</h1><p class="nb-sub">随手记下知识点、易错点或复习心得 · 共 ' + notes.length + ' 条</p></div>' +
+      '</div>' +
+      '<div class="composer">' +
+        '<textarea id="note-composer" class="note-input" placeholder="写点什么…（知识点、易错点、复习计划都可以）"></textarea>' +
+        '<div class="composer-foot"><span class="note-hint">Ctrl + Enter 快速保存</span><button type="button" class="btn btn-primary" data-action="add-note">保存笔记</button></div>' +
+      '</div>' +
+      listHtml +
+    '</div>' +
+  '</div>';
+  window.scrollTo(0, 0);
+}
+function addNoteFromComposer(){
+  const ta = document.getElementById('note-composer');
+  if(!ta) return;
+  const text = ta.value.trim();
+  if(!text){ toast('先写点内容再保存'); if(ta.focus) ta.focus(); return; }
+  addNote(text, '', '');
+  toast('已保存到笔记本');
+  renderNotebook();
+}
+function saveNoteEdit(){
+  const id = ui.editNoteId;
+  const ta = document.getElementById('note-edit-input');
+  if(!id || !ta) return;
+  const text = ta.value.trim();
+  if(!text){ toast('笔记内容不能为空'); return; }
+  updateNoteText(id, text);
+  ui.editNoteId = null;
+  toast('已保存修改');
+  renderNotebook();
+}
+function openQuickNote(){
+  if(!session) return;
+  const q = currentQ(); if(!q) return;
+  const notes = notesForQid(q.qid);
+  const list = notes.length ? '<div class="quick-notes"><div class="qn-title">这道题已有的笔记（' + notes.length + '）</div>' + notes.map(function(n){
+    return '<div class="qn-item"><div class="qn-text">' + esc(n.text).replace(/\n/g, '<br>') + '</div>' +
+      '<div class="qn-foot"><span>' + fmtDateTime(n.updatedAt || n.createdAt) + '</span><button type="button" class="link-btn" data-action="delete-quick-note" data-id="' + esc(n.id) + '">删除</button></div></div>';
+  }).join('') + '</div>' : '';
+  openModal(
+    '<div class="modal-head"><div><h3 class="modal-title">记笔记</h3><p class="modal-sub">' + esc(q.chapterLabel) + ' · ' + (q.type === 'single' ? '单选题' : '多选题') + ' · 第 ' + q._n + ' 题</p></div>' +
+    '<button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">✕</button></div>' +
+    '<div class="quick-stem">' + stemHtml(q.stem) + '</div>' +
+    '<textarea id="quick-note-input" class="note-input" placeholder="写下这道题的知识点、易错点或自己的理解…"></textarea>' +
+    '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="open-notebook-from-quiz">打开笔记本</button><button type="button" class="btn btn-primary" data-action="save-quick-note">保存笔记</button></div>' +
+    list
+  );
+  setTimeout(function(){ const ta = document.getElementById('quick-note-input'); if(ta) ta.focus(); }, 30);
+}
+function saveQuickNote(){
+  if(!session) return;
+  const q = currentQ(); if(!q) return;
+  const ta = document.getElementById('quick-note-input');
+  if(!ta) return;
+  const text = ta.value.trim();
+  if(!text){ toast('先写点内容再保存'); if(ta.focus) ta.focus(); return; }
+  addNote(text, q.qid, (q.chapterLabel || '') + ' · ' + (q.type === 'single' ? '单选' : '多选'));
+  closeModal();
+  toast('已保存到笔记本');
+  const btn = document.querySelector('.note-btn');
+  if(btn){
+    const cnt = notesForQid(q.qid).length;
+    btn.classList.toggle('has', cnt > 0);
+    const t = btn.querySelector('.note-txt');
+    if(t) t.textContent = '笔记' + (cnt ? ' ' + cnt : '');
+  }
+}
+
 /* ================= modal ================= */
 function openModal(html){
   const root = $('#modal-root');
@@ -1507,6 +1696,61 @@ document.addEventListener('click', function(e){
   if(a === 'finish-practice'){ finishPractice(); return; }
   if(a === 'open-history'){ renderHistory(); return; }
   if(a === 'open-favorites'){ renderFavorites(); return; }
+  if(a === 'open-notebook'){ ui.editNoteId = null; renderNotebook(); return; }
+  if(a === 'open-notebook-from-quiz'){
+    closeModal();
+    if(session) saveActive();
+    ui.editNoteId = null;
+    renderNotebook();
+    return;
+  }
+  if(a === 'add-note'){ addNoteFromComposer(); return; }
+  if(a === 'edit-note'){
+    ui.editNoteId = el.dataset.id || null;
+    renderNotebook();
+    const ta = document.getElementById('note-edit-input'); if(ta) ta.focus();
+    return;
+  }
+  if(a === 'cancel-edit-note'){ ui.editNoteId = null; renderNotebook(); return; }
+  if(a === 'save-edit-note'){ saveNoteEdit(); return; }
+  if(a === 'delete-note'){
+    const id = el.dataset.id;
+    openConfirm({
+      title: '删除这条笔记？',
+      text: '删除后无法恢复。',
+      okText: '删除', cancelText: '取消', danger: true,
+      onOk: function(){ deleteNote(id); renderNotebook(); }
+    });
+    return;
+  }
+  if(a === 'practice-note-q'){
+    const qid = el.dataset.qid;
+    if(!qid || !BY_ID.has(qid)) return;
+    withActiveGuard(function(){ startFromQids([qid], {title: '笔记题目练习', shufQ: false}); });
+    return;
+  }
+  if(a === 'quick-note'){ openQuickNote(); return; }
+  if(a === 'save-quick-note'){ saveQuickNote(); return; }
+  if(a === 'delete-quick-note'){
+    const id = el.dataset.id;
+    if(id){
+      deleteNote(id);
+      if(session){
+        const q = currentQ();
+        if(q){
+          const btn = document.querySelector('.note-btn');
+          if(btn){
+            const cnt = notesForQid(q.qid).length;
+            btn.classList.toggle('has', cnt > 0);
+            const t = btn.querySelector('.note-txt');
+            if(t) t.textContent = '笔记' + (cnt ? ' ' + cnt : '');
+          }
+        }
+        openQuickNote();
+      }
+    }
+    return;
+  }
   if(a === 'toggle-fav'){
     if(!session) return;
     const q = currentQ(); if(!q) return;
@@ -1606,6 +1850,12 @@ document.addEventListener('click', function(e){
 });
 
 document.addEventListener('keydown', function(e){
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+    const tid = e.target && e.target.id;
+    if(tid === 'quick-note-input'){ e.preventDefault(); saveQuickNote(); return; }
+    if(tid === 'note-composer'){ e.preventDefault(); addNoteFromComposer(); return; }
+    if(tid === 'note-edit-input'){ e.preventDefault(); saveNoteEdit(); return; }
+  }
   if(e.key === 'Escape'){
     if($('#modal-root').innerHTML){ closeModal(); e.preventDefault(); }
     return;
