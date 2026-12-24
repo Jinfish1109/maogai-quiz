@@ -697,7 +697,7 @@ const QUIZ = {"title":"毛泽东思想和中国特色社会主义理论体系概
 <script>
 (function(){
 'use strict';
-const APP_BUILD_ID = '20261224203111';
+const APP_BUILD_ID = '20261224203348';
 
 /* ================= helpers ================= */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -1773,6 +1773,8 @@ function renderHistory(){
   const fixedCount = total - pendingCount;
   if(ui.histChapter && !CH_BY_ID.has(ui.histChapter)) ui.histChapter = 0;
   const visible = ui.histChapter ? all.filter(function(x){ return x.q.chapter === ui.histChapter; }) : all;
+  const scoped = ui.histChapter ? CH_BY_ID.get(ui.histChapter) : null;
+  const scopedPending = scoped ? visible.filter(function(x){ return wrong.has(x.q.qid); }).length : 0;
 
   const chips = '<button type="button" class="hist-chip' + (ui.histChapter === 0 ? ' active' : '') + '" data-action="hist-filter" data-ch="0">全部 <b>' + total + '</b></button>' +
     CHAPTERS.map(function(c){
@@ -1824,7 +1826,9 @@ function renderHistory(){
     '<div class="hist-top">' +
       '<div class="hist-bar">' +
         '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
-        '<div><h1 class="hist-title">历史错题</h1><p class="hist-sub">记录所有答错过的题，按答错次数从多到少排序 · 共 ' + total + ' 道</p></div>' +
+        '<div><h1 class="hist-title">历史错题</h1><p class="hist-sub">' + (scoped
+          ? '当前筛选：' + esc(scoped.label) + ' ' + esc(scoped.name) + ' · 共 ' + visible.length + ' 道 · 可单独重练本章'
+          : '记录所有答错过的题，按答错次数从多到少排序 · 共 ' + total + ' 道 · 点章节可单独重练') + '</p></div>' +
       '</div>' +
       (total ? '<div class="hist-summary">' +
         '<div class="hist-stats">' +
@@ -1833,10 +1837,14 @@ function renderHistory(){
           '<div><b style="color:var(--green)">' + fixedCount + '</b><span>已纠正</span></div>' +
         '</div>' +
         '<div class="hist-actions">' +
-          '<button type="button" class="btn btn-primary" data-action="practice-history-all">重练全部（' + total + '）</button>' +
-          (pendingCount ? '<button type="button" class="btn btn-dark" data-action="practice-history-pending">只练待巩固（' + pendingCount + '）</button>' : '') +
-          '<button type="button" class="btn btn-ghost" data-action="export-history" data-fmt="paper">导出原卷版</button>' +
-          '<button type="button" class="btn btn-ghost" data-action="export-history" data-fmt="solution">导出解析版</button>' +
+          (scoped
+            ? '<button type="button" class="btn btn-primary" data-action="practice-history-scope"' + (visible.length ? '' : ' disabled') + '>重练本章（' + visible.length + '）</button>' +
+              (scopedPending ? '<button type="button" class="btn btn-dark" data-action="practice-history-scope-pending">只练本章待巩固（' + scopedPending + '）</button>' : '') +
+              '<button type="button" class="btn btn-ghost" data-action="practice-history-all">重练全部历史（' + total + '）</button>'
+            : '<button type="button" class="btn btn-primary" data-action="practice-history-all">重练全部（' + total + '）</button>' +
+              (pendingCount ? '<button type="button" class="btn btn-dark" data-action="practice-history-pending">只练待巩固（' + pendingCount + '）</button>' : '')) +
+          '<button type="button" class="btn btn-ghost" data-action="export-history" data-fmt="paper">' + (scoped ? '导出本章原卷版' : '导出原卷版') + '</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="export-history" data-fmt="solution">' + (scoped ? '导出本章解析版' : '导出解析版') + '</button>' +
           '<button type="button" class="btn btn-ghost" data-action="clear-history">清空历史</button>' +
         '</div>' +
       '</div>' +
@@ -2935,6 +2943,19 @@ document.addEventListener('click', function(e){
     return;
   }
   if(a === 'hist-filter'){ ui.histChapter = Number(el.dataset.ch || 0); renderHistory(); return; }
+  if(a === 'practice-history-scope' || a === 'practice-history-scope-pending'){
+    const chId = ui.histChapter;
+    const ch = chId ? CH_BY_ID.get(chId) : null;
+    if(!ch) return;
+    const pendingOnly = a === 'practice-history-scope-pending';
+    const wrong = loadWrong();
+    const ids = getHistoryList().filter(function(x){
+      return x.q.chapter === chId && (!pendingOnly || wrong.has(x.q.qid));
+    }).map(function(x){ return x.q.qid; });
+    if(!ids.length){ toast(pendingOnly ? '本章暂无待巩固错题' : '本章暂无历史错题'); return; }
+    withActiveGuard(function(){ startFromQids(ids, {title: '历史错题重练 · ' + ch.label + (pendingOnly ? '（待巩固）' : ''), shufQ: false}); });
+    return;
+  }
   if(a === 'practice-history-all'){
     const ids = getHistoryList().map(function(x){ return x.q.qid; });
     if(!ids.length) return;
