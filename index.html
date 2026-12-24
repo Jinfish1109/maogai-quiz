@@ -712,7 +712,7 @@ const QUIZ = {"title":"毛泽东思想和中国特色社会主义理论体系概
 <script>
 (function(){
 'use strict';
-const APP_BUILD_ID = '20261224204244';
+const APP_BUILD_ID = '20261224204406';
 
 /* ================= helpers ================= */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -1407,7 +1407,7 @@ function renderQuiz(){
           '<div class="qtype-mark ' + q.type + '" role="img" aria-label="' + (q.type === 'single' ? '单选题' : '多选题') + '"><span aria-hidden="true">' + (q.type === 'single' ? '单' : '多') + '</span></div>' +
           '<div class="qhead-main">' +
             '<div class="qmeta">' +
-              '<span class="pill chap">' + esc(q.chapterLabel) + '</span>' +
+              (q.submitted ? '<span class="pill chap">' + esc(q.chapterLabel) + '</span>' : '') +
               '<span class="qcount">第 ' + (s.index + 1) + ' / ' + total + ' 题</span>' +
               (function(){
                 var fav = isFav(q.qid);
