@@ -115,6 +115,10 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .wrong-entry.kp-entry .we-ico{background:#ece8f2;color:#5a437d;font-size:15px}
 .wrong-entry.kp-entry:hover:not(:disabled){border-color:#a995c4}
 .wrong-entry.kp-entry .we-arrow{color:#5a437d}
+.wrong-entry.browse-entry .we-ico{background:#e6eff6;color:#2f5d80;font-size:15px}
+.wrong-entry.browse-entry:hover:not(:disabled){border-color:#9db8cc}
+.wrong-entry.export-entry .we-ico{background:#f1e9e2;color:#7a4a2a;font-size:15px}
+.wrong-entry.export-entry:hover:not(:disabled){border-color:#c5a88f}
 .we-txt{display:flex;flex-direction:column;line-height:1.35;flex:1;min-width:0}
 .we-txt b{font-size:13px}
 .we-txt small{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -247,6 +251,65 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .note-empty-actions{margin-top:16px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,10px);background:rgba(35,25,18,.95);color:#f8f1e5;padding:9px 16px;border-radius:99px;font-size:13px;font-weight:600;z-index:90;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;box-shadow:0 10px 26px rgba(25,15,10,.25);white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+/* browse page */
+.browse-head{position:sticky;top:0;z-index:25;background:rgba(243,237,225,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:10px 20px 8px}
+.browse-inner{max-width:920px;margin:0 auto}
+.browse-top{display:flex;align-items:center;gap:11px}
+.browse-title{font-family:var(--serif);font-size:19px;font-weight:700;margin:0;line-height:1.2}
+.browse-sub{font-size:11.5px;color:var(--ink-3);margin:1px 0 0}
+.browse-switch{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink-2);border:1.5px solid var(--line);background:var(--paper-3);border-radius:99px;padding:4px 6px 4px 12px;flex:none;white-space:nowrap}
+.browse-switch .switch{width:38px;height:22px}
+.browse-switch .switch::after{width:16px;height:16px}
+.browse-switch[aria-checked="true"]{border-color:#d8b35c;background:var(--gold-soft);color:#7a5310}
+.browse-switch[aria-checked="true"] .switch{background:var(--red)}
+.browse-switch[aria-checked="true"] .switch::after{transform:translateX(16px)}
+.browse-filters{display:flex;align-items:center;gap:8px;margin-top:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.browse-filters::-webkit-scrollbar{display:none}
+.browse-filters .hist-chip{padding:5px 11px;font-size:12px;flex:none}
+.browse-type-seg{display:inline-flex;background:#e9e0d1;border-radius:99px;padding:2px;flex:none;margin-left:auto}
+.browse-type-seg button{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.browse-type-seg button[aria-pressed="true"]{background:var(--paper-3);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.browse-main{max-width:920px;margin:0 auto;padding:16px 20px 50px}
+.browse-count{font-size:12px;color:var(--ink-3);margin-bottom:10px}
+.browse-list{display:flex;flex-direction:column;gap:10px}
+.browse-item{background:var(--paper-2);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow-sm)}
+.browse-item-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.browse-type{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;color:#fff8ef;font-weight:800;font-family:var(--serif);font-size:13px;flex:none}
+.browse-type.single{background:linear-gradient(135deg,#bc2c33,#8f1d22)}
+.browse-type.multi{background:linear-gradient(135deg,#a3731b,#7a5310)}
+.browse-meta{font-size:12px;color:var(--ink-2);font-weight:600}
+.browse-toggle{margin-left:auto}
+.browse-stem{font-size:15.5px;line-height:1.7;font-weight:600;color:var(--ink);margin-bottom:10px;word-break:break-word}
+.browse-opts{display:flex;flex-direction:column;gap:5px}
+.browse-opt{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.65;color:var(--ink);padding:4px 8px;border-radius:8px;border:1px solid transparent}
+.bo-key{flex:none;width:21px;height:21px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:11.5px;font-weight:700;color:var(--ink-2);background:var(--paper-3);margin-top:1px}
+.browse-item.show-ans .browse-opt.is-correct{background:var(--green-soft);border-color:var(--green-line)}
+.browse-item.show-ans .browse-opt.is-correct .bo-key{background:var(--green);border-color:var(--green);color:#fff}
+.browse-item.show-ans .browse-opt.is-correct .bo-text{font-weight:600}
+.browse-ans{margin-top:10px;background:#f8f2e6;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;padding:10px 12px}
+.browse-ans.hidden{display:none}
+.ba-line{font-size:13.5px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ba-tag{font-family:var(--serif);font-size:12px;letter-spacing:.1em;color:#fff;background:var(--green);border-radius:6px;padding:1px 8px}
+.ba-exp{margin-top:6px;font-size:13px;line-height:1.7;color:var(--ink-2)}
+.ba-exp .explain-tag{margin-right:6px}
+.export-group{border:1.5px solid var(--line);border-radius:12px;padding:12px 13px;margin-bottom:10px;background:var(--paper-3)}
+.eg-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.eg-head b{font-size:14px}
+.eg-head span{font-size:12px;color:var(--ink-3)}
+.eg-btns{display:flex;gap:8px;flex-wrap:wrap}
+.eg-btns .btn{flex:1;min-width:120px}
+@media(max-width:680px){
+  .browse-head{padding:9px 12px 7px}
+  .browse-title{font-size:16.5px}
+  .browse-sub{display:none}
+  .browse-main{padding:12px 12px 40px}
+  .browse-item{padding:12px 12px}
+  .browse-stem{font-size:14.5px}
+  .browse-opt{font-size:13.5px}
+  .browse-switch{font-size:11.5px;padding:3px 5px 3px 9px}
+  .browse-filters{flex-wrap:wrap;overflow:visible;row-gap:6px}
+  .browse-type-seg{margin-left:0}
+}
 .kl-top{max-width:920px;margin:0 auto;padding:24px 20px 50px}
 .kl-bar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .kl-title{font-family:var(--serif);font-size:24px;font-weight:700;margin:0;line-height:1.25}
@@ -869,7 +932,11 @@ const ui = {
   resultTab: 'wrong',
   histChapter: 0,
   favChapter: 0,
-  editNoteId: null
+  editNoteId: null,
+  browseChapter: 0,
+  browseType: 'all',
+  browseShowAll: false,
+  browseOverride: {}
 };
 let session = null;
 let timerId = null;
@@ -978,7 +1045,17 @@ function renderHome(){
         '</button>' +
         '<button type="button" class="wrong-entry kp-entry" data-action="open-knowledge">' +
           '<span class="we-ico">单</span>' +
-          '<span class="we-txt"><b>知识清单</b><small>' + (kpRecCount ? '已存 ' + kpRecCount + ' 份 · 点此复习' : '易错知识点清单，随时复习') + '</small></span>' +
+          '<span class="we-txt"><b>知识清单</b><small>' + (kpRecCount ? '已存 ' + kpRecCount + ' 份 · 点此复习' : '易错知识点清单') + '</small></span>' +
+          '<span class="we-arrow">→</span>' +
+        '</button>' +
+        '<button type="button" class="wrong-entry browse-entry" data-action="open-browse">' +
+          '<span class="we-ico">阅</span>' +
+          '<span class="we-txt"><b>题目阅览</b><small>全部 ' + ALL.length + ' 题 · 可开关答案</small></span>' +
+          '<span class="we-arrow">→</span>' +
+        '</button>' +
+        '<button type="button" class="wrong-entry export-entry" data-action="open-export" ' + (histCount ? '' : 'disabled') + '>' +
+          '<span class="we-ico">导</span>' +
+          '<span class="we-txt"><b>错题导出</b><small>' + (histCount ? '原卷版 / 解析版' : '暂无错题可导出') + '</small></span>' +
           '<span class="we-arrow">→</span>' +
         '</button>' +
         '</div>' +
@@ -1612,6 +1689,8 @@ function renderHistory(){
         '<div class="hist-actions">' +
           '<button type="button" class="btn btn-primary" data-action="practice-history-all">重练全部（' + total + '）</button>' +
           (pendingCount ? '<button type="button" class="btn btn-dark" data-action="practice-history-pending">只练待巩固（' + pendingCount + '）</button>' : '') +
+          '<button type="button" class="btn btn-ghost" data-action="export-history" data-fmt="paper">导出原卷版</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="export-history" data-fmt="solution">导出解析版</button>' +
           '<button type="button" class="btn btn-ghost" data-action="clear-history">清空历史</button>' +
         '</div>' +
       '</div>' +
@@ -1885,6 +1964,188 @@ function renderKnowledgePage(){
   window.scrollTo(0, 0);
 }
 
+/* ================= wrong export ================= */
+function nowStamp(){
+  const d = new Date();
+  const p = function(n){ return String(n).padStart(2, '0'); };
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes());
+}
+function buildExportHtml(questions, withAnswers, scopeLabel){
+  const title = withAnswers ? '毛概错题练习（解析版）' : '毛概错题练习（原卷版）';
+  const d = new Date();
+  const p = function(n){ return String(n).padStart(2, '0'); };
+  const dateStr = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  const body = questions.map(function(q, i){
+    const typeLabel = q.type === 'single' ? '单选题' : '多选题';
+    const stem = String(q.stem || '').replace(/（　）/g, '（　　）');
+    const opts = q.options.map(function(o){
+      return '<div class="opt">' + o.key + '. ' + esc(o.text) + '</div>';
+    }).join('');
+    let ans = '';
+    if(withAnswers){
+      ans = '<div class="ans">【答案】' + q.answer.join('、') + '</div>' +
+        (q.explain ? '<div class="exp"><b>【解析】</b>' + esc(q.explain) + '</div>' : '');
+    }
+    return '<div class="q">' +
+      '<div class="qhead">' + (i + 1) + '. <span class="tag">[' + typeLabel + ']</span> <span class="chap">' + esc(q.chapterLabel || '') + '</span></div>' +
+      '<div class="stem">' + esc(stem) + '</div>' +
+      '<div class="opts">' + opts + '</div>' +
+      ans +
+    '</div>';
+  }).join('');
+  return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+    '<head><meta charset="utf-8"><title>' + title + '</title>' +
+    '<style>' +
+      '@page{size:A4;margin:2cm 2.2cm;}' +
+      'body{font-family:"SimSun","宋体",serif;font-size:12pt;line-height:1.75;color:#000;}' +
+      'h1{font-family:"SimHei","黑体",sans-serif;font-size:18pt;text-align:center;margin:0 0 6pt;}' +
+      '.meta{font-size:10.5pt;color:#555;text-align:center;margin:2pt 0;}' +
+      '.rule{border-bottom:1px solid #999;margin:8pt 0 14pt;}' +
+      '.q{margin:0 0 14pt;page-break-inside:avoid;}' +
+      '.qhead{font-weight:bold;font-size:11.5pt;margin-bottom:3pt;}' +
+      '.tag{font-weight:normal;color:#8b1a1a;}.chap{font-weight:normal;color:#666;font-size:10pt;}' +
+      '.stem{margin:0 0 4pt;font-size:12pt;}' +
+      '.opt{margin:2pt 0 2pt 1.4em;text-indent:-1.4em;}' +
+      '.ans{margin-top:6pt;color:#8b1a1a;font-weight:bold;}' +
+      '.exp{margin-top:3pt;padding:4pt 6pt;background:#f5f5f5;border-left:3px solid #bbb;font-size:10.5pt;line-height:1.65;color:#333;}' +
+    '</style></head><body>' +
+    '<h1>' + title + '</h1>' +
+    '<p class="meta">导出范围：' + esc(scopeLabel) + ' · 共 ' + questions.length + ' 题 · 导出时间：' + dateStr + '</p>' +
+    '<p class="meta">' + (withAnswers ? '本文件含正确答案与解析，建议先做原卷再对照复习。' : '本卷不含答案与解析，可直接打印或复制作答。') + '</p>' +
+    '<div class="rule"></div>' +
+    body +
+    '</body></html>';
+}
+function downloadDoc(filename, content){
+  try{
+    const blob = new Blob(['\ufeff', content], {type: 'application/msword;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+    toast('已开始下载：' + filename);
+  }catch(e){
+    toast('导出失败，请更换浏览器重试');
+  }
+}
+function exportWrongQuestions(questions, withAnswers, scopeLabel){
+  if(!questions || !questions.length){ toast('没有可导出的错题'); return; }
+  const fname = '毛概错题_' + (withAnswers ? '解析版' : '原卷版') + '_' + nowStamp() + '.doc';
+  downloadDoc(fname, buildExportHtml(questions, withAnswers, scopeLabel));
+}
+function getPendingWrongQuestions(){
+  const wrong = loadWrong();
+  return getHistoryList().filter(function(x){ return wrong.has(x.q.qid); }).map(function(x){ return x.q; });
+}
+function openExportModal(){
+  const all = getHistoryList().map(function(x){ return x.q; });
+  if(!all.length){ toast('还没有错题可导出'); return; }
+  const pending = getPendingWrongQuestions();
+  const group = function(label, list, scope){
+    if(!list.length) return '';
+    return '<div class="export-group"><div class="eg-head"><b>' + label + '</b><span>共 ' + list.length + ' 道</span></div>' +
+      '<div class="eg-btns">' +
+        '<button type="button" class="btn btn-primary" data-action="do-export" data-scope="' + scope + '" data-fmt="paper">导出原卷版</button>' +
+        '<button type="button" class="btn btn-dark" data-action="do-export" data-scope="' + scope + '" data-fmt="solution">导出解析版</button>' +
+      '</div></div>';
+  };
+  openModal(
+    '<div class="modal-head"><div><h3 class="modal-title">导出错题</h3><p class="modal-sub">导出为 Word 文档（.doc），可用 Word / WPS 打开或打印</p></div>' +
+    '<button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">✕</button></div>' +
+    '<p class="modal-text"><b>原卷版</b>：只有题目和选项，不含答案；<b>解析版</b>：在每题后附正确答案和详细解析。</p>' +
+    group('全部历史错题', all, 'all') +
+    (pending.length && pending.length !== all.length ? group('当前待巩固错题（错题本）', pending, 'pending') : '') +
+    '<p class="modal-sub" style="margin-top:8px">想按章节导出，可进入「历史错题」筛选章节后再导出。</p>'
+  );
+}
+
+/* ================= browse all questions ================= */
+function isBrowseAnswerShown(qid){
+  if(Object.prototype.hasOwnProperty.call(ui.browseOverride, qid)) return !!ui.browseOverride[qid];
+  return !!ui.browseShowAll;
+}
+function renderBrowse(){
+  clearInterval(timerId); timerId = null; session = null;
+  document.title = '题目阅览 · 毛概刷题';
+  if(ui.browseChapter && !CH_BY_ID.has(ui.browseChapter)) ui.browseChapter = 0;
+  const typeOk = function(q){ return ui.browseType === 'all' || q.type === ui.browseType; };
+  const list = ALL.filter(function(q){
+    return (!ui.browseChapter || q.chapter === ui.browseChapter) && typeOk(q);
+  });
+  const chapterChips = '<button type="button" class="hist-chip' + (ui.browseChapter === 0 ? ' active' : '') + '" data-action="browse-filter-ch" data-ch="0">全部 <b>' + ALL.filter(typeOk).length + '</b></button>' +
+    CHAPTERS.map(function(c){
+      const n = c.questions.filter(typeOk).length;
+      return '<button type="button" class="hist-chip' + (ui.browseChapter === c.id ? ' active' : '') + '" data-action="browse-filter-ch" data-ch="' + c.id + '">' + esc(c.label) + ' <b>' + n + '</b></button>';
+    }).join('');
+  const cards = list.map(function(q){
+    const shown = isBrowseAnswerShown(q.qid);
+    const opts = q.options.map(function(o){
+      const isAns = q.answer.indexOf(o.key) !== -1;
+      return '<div class="browse-opt' + (isAns ? ' is-correct' : '') + '" data-key="' + o.key + '">' +
+        '<span class="bo-key">' + o.key + '</span><span class="bo-text">' + esc(o.text) + '</span></div>';
+    }).join('');
+    return '<article class="browse-item' + (shown ? ' show-ans' : '') + '" data-qid="' + esc(q.qid) + '">' +
+      '<div class="browse-item-head">' +
+        '<span class="browse-type ' + q.type + '">' + (q.type === 'single' ? '单' : '多') + '</span>' +
+        '<span class="browse-meta">' + esc(q.chapterLabel) + ' · ' + (q.type === 'single' ? '单选' : '多选') + '第 ' + q.num + ' 题</span>' +
+        '<button type="button" class="btn btn-ghost btn-sm browse-toggle" data-action="browse-toggle-one" data-qid="' + esc(q.qid) + '">' + (shown ? '隐藏答案' : '显示答案') + '</button>' +
+      '</div>' +
+      '<div class="browse-stem">' + stemHtml(q.stem) + '</div>' +
+      '<div class="browse-opts">' + opts + '</div>' +
+      '<div class="browse-ans' + (shown ? '' : ' hidden') + '">' +
+        '<div class="ba-line"><span class="ba-tag">答案</span><span>' + q.answer.join('、') + '</span></div>' +
+        '<div class="ba-exp"><span class="explain-tag">解析</span>' + esc(q.explain || '') + '</div>' +
+      '</div>' +
+    '</article>';
+  }).join('');
+  app.innerHTML =
+  '<div class="page">' +
+    '<div class="browse-head"><div class="browse-inner">' +
+      '<div class="browse-top">' +
+        '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
+        '<div><h1 class="browse-title">题目阅览</h1><p class="browse-sub">批量翻阅全部题目 · 可一键显示/隐藏答案，也可单题查看</p></div>' +
+        '<button type="button" class="browse-switch" role="switch" aria-checked="' + (ui.browseShowAll ? 'true' : 'false') + '" data-action="browse-toggle-all"><span>显示全部答案</span><span class="switch" aria-hidden="true"></span></button>' +
+      '</div>' +
+      '<div class="browse-filters">' + chapterChips +
+        '<div class="browse-type-seg" role="group" aria-label="题型筛选">' +
+          '<button type="button" data-action="browse-filter-type" data-val="all" aria-pressed="' + (ui.browseType === 'all') + '">全部</button>' +
+          '<button type="button" data-action="browse-filter-type" data-val="single" aria-pressed="' + (ui.browseType === 'single') + '">单选</button>' +
+          '<button type="button" data-action="browse-filter-type" data-val="multi" aria-pressed="' + (ui.browseType === 'multi') + '">多选</button>' +
+        '</div>' +
+      '</div>' +
+    '</div></div>' +
+    '<div class="browse-main">' +
+      '<div class="browse-count">当前显示 ' + list.length + ' 题' + (ui.browseChapter ? ' · ' + esc(CH_BY_ID.get(ui.browseChapter).label) : ' · 全部章节') + (ui.browseType !== 'all' ? ' · ' + (ui.browseType === 'single' ? '仅单选题' : '仅多选题') : '') + '</div>' +
+      '<div class="browse-list">' + (cards || '<div class="empty-ok"><div class="eo-ico">0</div><h3>没有符合条件的题目</h3><p>换一个章节或题型筛选试试。</p></div>') + '</div>' +
+    '</div>' +
+  '</div>';
+  window.scrollTo(0, 0);
+}
+function setBrowseAll(on){
+  ui.browseShowAll = !!on;
+  ui.browseOverride = {};
+  $$('.browse-item').forEach(function(item){
+    item.classList.toggle('show-ans', ui.browseShowAll);
+    const ans = item.querySelector('.browse-ans'); if(ans) ans.classList.toggle('hidden', !ui.browseShowAll);
+    const btn = item.querySelector('.browse-toggle'); if(btn) btn.textContent = ui.browseShowAll ? '隐藏答案' : '显示答案';
+  });
+  const sw = document.querySelector('.browse-switch');
+  if(sw) sw.setAttribute('aria-checked', String(ui.browseShowAll));
+}
+function toggleBrowseOne(qid, btn){
+  const shown = !isBrowseAnswerShown(qid);
+  ui.browseOverride[qid] = shown;
+  const item = document.querySelector('.browse-item[data-qid="' + qid + '"]');
+  if(item){
+    item.classList.toggle('show-ans', shown);
+    const ans = item.querySelector('.browse-ans'); if(ans) ans.classList.toggle('hidden', !shown);
+  }
+  if(btn) btn.textContent = shown ? '隐藏答案' : '显示答案';
+}
+
 /* ================= modal ================= */
 function openModal(html){
   const root = $('#modal-root');
@@ -1982,6 +2243,32 @@ document.addEventListener('click', function(e){
   if(a === 'open-favorites'){ renderFavorites(); return; }
   if(a === 'open-notebook'){ ui.editNoteId = null; renderNotebook(); return; }
   if(a === 'open-knowledge'){ renderKnowledgePage(); return; }
+  if(a === 'open-export'){ openExportModal(); return; }
+  if(a === 'do-export'){
+    const scope = el.dataset.scope || 'all';
+    const withAns = el.dataset.fmt === 'solution';
+    const list = scope === 'pending' ? getPendingWrongQuestions() : getHistoryList().map(function(x){ return x.q; });
+    closeModal();
+    exportWrongQuestions(list, withAns, scope === 'pending' ? '当前待巩固错题（错题本）' : '全部历史错题');
+    return;
+  }
+  if(a === 'export-history'){
+    const all = getHistoryList();
+    if(!all.length){ toast('没有可导出的错题'); return; }
+    const visible = ui.histChapter ? all.filter(function(x){ return x.q.chapter === ui.histChapter; }) : all;
+    const ch = ui.histChapter ? CH_BY_ID.get(ui.histChapter) : null;
+    exportWrongQuestions(visible.map(function(x){ return x.q; }), el.dataset.fmt === 'solution', ch ? ch.label : '全部历史错题');
+    return;
+  }
+  if(a === 'open-browse'){
+    ui.browseChapter = 0; ui.browseType = 'all'; ui.browseShowAll = false; ui.browseOverride = {};
+    renderBrowse();
+    return;
+  }
+  if(a === 'browse-filter-ch'){ ui.browseChapter = Number(el.dataset.ch || 0); renderBrowse(); return; }
+  if(a === 'browse-filter-type'){ ui.browseType = el.dataset.val || 'all'; renderBrowse(); return; }
+  if(a === 'browse-toggle-all'){ setBrowseAll(!ui.browseShowAll); return; }
+  if(a === 'browse-toggle-one'){ toggleBrowseOne(el.dataset.qid, el); return; }
   if(a === 'delete-kp-record'){
     const id = el.dataset.id;
     openConfirm({
