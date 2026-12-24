@@ -232,6 +232,21 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .hist-rev summary{flex-wrap:wrap}
 .hist-rev .rev-sum{flex:1 1 240px}
 .hist-empty-actions{margin-top:16px}
+/* ---------- wrong book page ---------- */
+.wb-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 2px 10px}
+.wb-sec-head h2{font-family:var(--serif);font-size:18px;margin:0;font-weight:700}
+.wb-sec-head span{font-size:12px;color:var(--ink-3)}
+.wb-list{display:flex;flex-direction:column;gap:9px}
+.wb-item{display:flex;align-items:center;gap:12px;background:var(--paper-2);border:1.5px solid var(--line);border-radius:15px;padding:12px 14px;box-shadow:var(--shadow-sm)}
+.wb-no{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--bad-soft);color:var(--bad);font-family:var(--serif);font-weight:700;font-size:16px}
+.wb-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wb-ch{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.wb-label{font-size:11.5px;font-weight:700;color:var(--ink-3);letter-spacing:.06em}
+.wb-name{font-family:var(--serif);font-size:15px;font-weight:700;line-height:1.35;color:var(--ink)}
+.wb-meta{font-size:12px;color:var(--ink-3)}
+.wb-meta b{color:var(--bad);font-weight:700}
+.wb-item .btn{flex:none;min-width:104px;justify-content:center}
+.wb-note{margin:12px 2px 0;font-size:12px;color:var(--ink-3);line-height:1.7}
 .star-btn{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border-radius:99px;border:1.5px solid var(--line);background:var(--paper-3);color:var(--ink-2);font-size:12px;font-weight:700;transition:background-color .15s,border-color .15s,color .15s;flex:none}
 .star-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;flex:none}
 .star-btn:hover{border-color:#c9a34d;color:#8a6216;background:#fffdf5}
@@ -620,6 +635,9 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
   .hist-actions .btn{flex:1;min-width:110px}
   .hist-rev .rev-sum{flex-basis:calc(100% - 44px)}
   .hist-ans{margin-left:42px}
+  .wb-item{flex-wrap:wrap;gap:10px;padding:11px 12px}
+  .wb-item .btn{flex:1 1 100%;width:100%}
+  .wb-sec-head span{display:none}
   .resume-wrap{padding:0 14px 12px}
   .resume-card{flex-wrap:wrap;padding:12px;gap:10px}
   .resume-info{flex:1 1 calc(100% - 50px)}
@@ -679,7 +697,7 @@ const QUIZ = {"title":"毛泽东思想和中国特色社会主义理论体系概
 <script>
 (function(){
 'use strict';
-const APP_BUILD_ID = '20261224201315';
+const APP_BUILD_ID = '20261224203111';
 
 /* ================= helpers ================= */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -1084,9 +1102,9 @@ function renderHome(){
     resumeHtml +
     '<section class="tools-sec" aria-label="学习工具">' +
       '<div class="tools-grid">' +
-        '<button type="button" class="wrong-entry' + (wrongCount ? '' : ' empty') + '" data-action="start-wrong-all" ' + (wrongCount ? '' : 'disabled') + '>' +
+        '<button type="button" class="wrong-entry' + (wrongCount ? '' : ' empty') + '" data-action="open-wrongbook" ' + (wrongCount ? '' : 'disabled') + '>' +
           '<span class="we-ico">' + (wrongCount ? '!' : '✓') + '</span>' +
-          '<span class="we-txt"><b>错题本</b><small>' + (wrongCount ? wrongCount + ' 道错题待重练' : '暂无错题，继续保持') + '</small></span>' +
+          '<span class="we-txt"><b>错题本</b><small>' + (wrongCount ? wrongCount + ' 道错题 · 分章重练' : '暂无错题，继续保持') + '</small></span>' +
           (wrongCount ? '<span class="we-arrow">→</span>' : '') +
         '</button>' +
         '<button type="button" class="wrong-entry hist-entry" data-action="open-history">' +
@@ -1678,6 +1696,70 @@ function renderResult(){
       listHtml +
     '</div>' +
   '</div>';
+}
+
+/* ================= wrong book page ================= */
+function renderWrongBook(){
+  clearInterval(timerId); timerId = null; session = null;
+  document.title = '错题本 · 毛概刷题';
+  const sorted = getWrongSortedQids();
+  const total = sorted.length;
+  const byCh = new Map();
+  sorted.forEach(function(id){
+    const q = BY_ID.get(id);
+    if(!q) return;
+    if(!byCh.has(q.chapter)) byCh.set(q.chapter, []);
+    byCh.get(q.chapter).push(q);
+  });
+
+  let content;
+  if(total === 0){
+    content = '<div class="empty-ok"><div class="eo-ico">✓</div><h3>错题本已清空</h3><p>目前没有待巩固的错题。答错或未完成的题会自动收入错题本。</p><div class="hist-empty-actions"><button type="button" class="btn btn-primary" data-action="home">去选章节做题</button></div></div>';
+  } else {
+    const rows = CHAPTERS.filter(function(c){ return byCh.has(c.id); }).map(function(c){
+      const qs = byCh.get(c.id) || [];
+      const idx = CHAPTERS.indexOf(c);
+      const sCount = qs.filter(function(q){ return q.type === 'single'; }).length;
+      const mCount = qs.length - sCount;
+      return '<div class="wb-item">' +
+        '<span class="wb-no" aria-hidden="true">' + String(idx + 1).padStart(2, '0') + '</span>' +
+        '<div class="wb-info">' +
+          '<div class="wb-ch"><span class="wb-label">' + esc(c.label) + '</span><span class="wb-name">' + esc(c.name) + '</span></div>' +
+          '<div class="wb-meta"><b>' + qs.length + '</b> 道待重练 · 单选 ' + sCount + ' · 多选 ' + mCount + '</div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-primary btn-sm" data-action="wb-practice-ch" data-ch="' + c.id + '">重练本章（' + qs.length + '）</button>' +
+      '</div>';
+    }).join('');
+    const sTotal = sorted.filter(function(id){ const q = BY_ID.get(id); return q && q.type === 'single'; }).length;
+    const blankCount = CHAPTERS.length - byCh.size;
+    content = '<div class="hist-summary">' +
+        '<div class="hist-stats">' +
+          '<div><b>' + total + '</b><span>待重练</span></div>' +
+          '<div><b>' + byCh.size + '</b><span>涉及章节</span></div>' +
+          '<div><b>' + sTotal + '</b><span>单选</span></div>' +
+          '<div><b>' + (total - sTotal) + '</b><span>多选</span></div>' +
+        '</div>' +
+        '<div class="hist-actions">' +
+          '<button type="button" class="btn btn-primary" data-action="wb-practice-all">全部重练（' + total + '）</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="wb-sec-head"><h2>按章节单独重练</h2><span>只列出有错题的章节</span></div>' +
+      '<div class="wb-list">' + rows + '</div>' +
+      (blankCount ? '<p class="wb-note">其余 ' + blankCount + ' 个章节暂无待巩固错题。</p>' : '') +
+      '<p class="wb-note">重练时选项顺序仍会打乱，答对的题会自动移出错题本，答错或未完成的题继续保留，并按答错次数优先排列。</p>';
+  }
+
+  app.innerHTML =
+  '<div class="page result hist-page">' +
+    '<div class="hist-top">' +
+      '<div class="hist-bar">' +
+        '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
+        '<div><h1 class="hist-title">错题本</h1><p class="hist-sub">当前待巩固错题 · 共 ' + total + ' 道 · 按答错次数从多到少排序</p></div>' +
+      '</div>' +
+      content +
+    '</div>' +
+  '</div>';
+  window.scrollTo(0, 0);
 }
 
 /* ================= history page ================= */
@@ -2652,9 +2734,22 @@ document.addEventListener('click', function(e){
     updateStartBar(); return;
   }
   if(a === 'start'){ withActiveGuard(startFromHome); return; }
-  if(a === 'start-wrong-all'){
+  if(a === 'open-wrongbook'){
+    if(el.disabled) return;
+    renderWrongBook();
+    return;
+  }
+  if(a === 'wb-practice-all'){
     if(el.disabled) return;
     withActiveGuard(function(){ startFromQids(getWrongSortedQids(), {title: '错题本重练', shufQ: false}); });
+    return;
+  }
+  if(a === 'wb-practice-ch'){
+    const chId = Number(el.dataset.ch);
+    const ch = CH_BY_ID.get(chId);
+    const qids = getWrongSortedQids().filter(function(id){ const q = BY_ID.get(id); return q && q.chapter === chId; });
+    if(!qids.length){ toast('本章暂无待巩固错题'); return; }
+    withActiveGuard(function(){ startFromQids(qids, {title: '错题本重练 · ' + (ch ? ch.label : ''), shufQ: false}); });
     return;
   }
   if(a === 'resume-quiz'){ resumeActiveSession(); return; }
