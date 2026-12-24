@@ -103,6 +103,9 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .wrong-entry.hist-entry .we-ico{background:var(--gold-soft);color:#7a5310;font-size:14px}
 .wrong-entry.hist-entry:hover:not(:disabled){border-color:#b08a45}
 .wrong-entry.hist-entry .we-arrow{color:#8a5f17}
+.wrong-entry.fav-entry .we-ico{background:#fbf0cf;color:#a06c0c;font-size:17px}
+.wrong-entry.fav-entry:hover:not(:disabled){border-color:#c9a34d}
+.wrong-entry.fav-entry .we-arrow{color:#a06c0c}
 .we-txt{display:flex;flex-direction:column;line-height:1.35;flex:1;min-width:0}
 .we-txt b{font-size:14px}
 .we-txt small{font-size:12px;color:var(--ink-3)}
@@ -194,11 +197,18 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .hist-status{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;line-height:1.6;white-space:nowrap}
 .hist-status.pending{background:var(--bad-soft);color:var(--bad)}
 .hist-status.fixed{background:var(--green-soft);color:var(--green)}
+.hist-status.todo{background:#ede6d8;color:var(--ink-2)}
 .hist-meta{font-size:11.5px;color:var(--ink-3)}
 .hist-ans{flex:none;font-size:12px;font-weight:700;color:var(--ink-2);white-space:nowrap;background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:4px 10px}
 .hist-rev summary{flex-wrap:wrap}
 .hist-rev .rev-sum{flex:1 1 240px}
 .hist-empty-actions{margin-top:16px}
+.star-btn{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border-radius:99px;border:1.5px solid var(--line);background:var(--paper-3);color:var(--ink-2);font-size:12px;font-weight:700;transition:all .15s;flex:none}
+.star-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;flex:none}
+.star-btn:hover{border-color:#c9a34d;color:#8a6216;background:#fffdf5}
+.star-btn.on{background:var(--gold-soft);border-color:#d8b35c;color:#8a6216}
+.star-btn.on svg{fill:#e0a21f;stroke:#b27a12}
+.fav-actions{margin-top:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 
 /* ---------- quiz ---------- */
 .quiz{min-height:100vh;display:flex;flex-direction:column}
@@ -505,7 +515,7 @@ const TOTAL_SINGLE = ALL.filter(function(q){ return q.type === 'single'; }).leng
 const TOTAL_MULTI = ALL.length - TOTAL_SINGLE;
 
 /* ================= storage ================= */
-const K_WRONG = 'mg_wrong_v1', K_STATS = 'mg_stats_v1', K_ACTIVE = 'mg_active_v1', K_HIST = 'mg_wrong_history_v1';
+const K_WRONG = 'mg_wrong_v1', K_STATS = 'mg_stats_v1', K_ACTIVE = 'mg_active_v1', K_HIST = 'mg_wrong_history_v1', K_FAV = 'mg_favorites_v1';
 function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 function loadWrong(){
@@ -525,6 +535,31 @@ function loadHistory(){
   return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
 }
 function saveHistory(h){ lsSet(K_HIST, h); }
+function loadFavs(){
+  const o = lsGet(K_FAV, {});
+  return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+}
+function saveFavs(o){ lsSet(K_FAV, o); }
+function clearFavs(){ try{ localStorage.removeItem(K_FAV); }catch(e){} }
+function isFav(qid){ return !!loadFavs()[qid]; }
+function toggleFav(qid){
+  const favs = loadFavs();
+  let on;
+  if(favs[qid]){ delete favs[qid]; on = false; }
+  else { favs[qid] = {starredAt: Date.now()}; on = true; }
+  saveFavs(favs);
+  return on;
+}
+function getFavList(){
+  const favs = loadFavs();
+  const list = [];
+  Object.keys(favs).forEach(function(id){
+    const q = BY_ID.get(id);
+    if(q) list.push({q: q, rec: favs[id] || {}});
+  });
+  list.sort(function(a, b){ return (b.rec.starredAt || 0) - (a.rec.starredAt || 0); });
+  return list;
+}
 function clearHistory(){ try{ localStorage.removeItem(K_HIST); }catch(e){} }
 function getHistoryList(){
   const hist = loadHistory();
@@ -611,7 +646,8 @@ const ui = {
   shufQ: true,
   shufO: false,
   resultTab: 'wrong',
-  histChapter: 0
+  histChapter: 0,
+  favChapter: 0
 };
 let session = null;
 let timerId = null;
@@ -646,6 +682,7 @@ function renderHome(){
   const stats = loadStats();
   const wrongCount = wrong.size;
   const histCount = getHistoryList().length;
+  const favCount = getFavList().length;
   const active = loadActive();
   let resumeHtml = '';
   if(active){
@@ -702,6 +739,11 @@ function renderHome(){
         '<button type="button" class="wrong-entry hist-entry" data-action="open-history">' +
           '<span class="we-ico">史</span>' +
           '<span class="we-txt"><b>历史错题</b><small>' + (histCount ? '累计 ' + histCount + ' 道 · 点此查看' : '做错的题会自动留档') + '</small></span>' +
+          '<span class="we-arrow">→</span>' +
+        '</button>' +
+        '<button type="button" class="wrong-entry fav-entry" data-action="open-favorites">' +
+          '<span class="we-ico">★</span>' +
+          '<span class="we-txt"><b>收藏夹</b><small>' + (favCount ? '已收藏 ' + favCount + ' 道 · 点此查看' : '给题目标星，方便集中复习') + '</small></span>' +
           '<span class="we-arrow">→</span>' +
         '</button>' +
       '</div>' +
@@ -923,6 +965,13 @@ function renderQuiz(){
             '<div class="qmeta">' +
               '<span class="pill chap">' + esc(q.chapterLabel) + '</span>' +
               '<span class="qcount">第 ' + (s.index + 1) + ' / ' + total + ' 题</span>' +
+              (function(){
+                var fav = isFav(q.qid);
+                return '<button type="button" class="star-btn' + (fav ? ' on' : '') + '" data-action="toggle-fav" aria-pressed="' + fav + '" aria-label="' + (fav ? '取消收藏' : '收藏本题') + '" title="' + (fav ? '取消收藏' : '收藏本题') + '">' +
+                  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8L3.5 9.6l5.9-.9z"/></svg>' +
+                  '<span class="star-txt">' + (fav ? '已收藏' : '收藏') + '</span>' +
+                '</button>';
+              })() +
             '</div>' +
             '<div class="qtype-line ' + q.type + '">' + (q.type === 'single' ? '单选题' : '多选题') + '<small>' + (q.type === 'single' ? '选出 1 个正确答案' : '选出全部正确答案 · 漏选、错选不得分') + '</small></div>' +
           '</div>' +
@@ -1253,6 +1302,86 @@ function renderHistory(){
   window.scrollTo(0, 0);
 }
 
+/* ================= favorites page ================= */
+function renderFavorites(){
+  clearInterval(timerId); timerId = null; session = null;
+  document.title = '收藏夹 · 毛概刷题';
+  const all = getFavList();
+  const stats = loadStats();
+  const total = all.length;
+  const practiced = all.filter(function(x){ const st = stats[x.q.qid]; return st && st.seen; }).length;
+  if(ui.favChapter && !CH_BY_ID.has(ui.favChapter)) ui.favChapter = 0;
+  const visible = ui.favChapter ? all.filter(function(x){ return x.q.chapter === ui.favChapter; }) : all;
+
+  const chips = '<button type="button" class="hist-chip' + (ui.favChapter === 0 ? ' active' : '') + '" data-action="fav-filter" data-ch="0">全部 <b>' + total + '</b></button>' +
+    CHAPTERS.map(function(c){
+      const n = all.filter(function(x){ return x.q.chapter === c.id; }).length;
+      return '<button type="button" class="hist-chip' + (ui.favChapter === c.id ? ' active' : '') + '" data-action="fav-filter" data-ch="' + c.id + '">' + esc(c.label) + ' <b>' + n + '</b></button>';
+    }).join('');
+
+  const items = visible.map(function(x, i){
+    const q = x.q, rec = x.rec;
+    const seen = stats[q.qid] && stats[q.qid].seen;
+    const opts = q.options.map(function(o){
+      const isAns = q.answer.indexOf(o.key) !== -1;
+      return '<div class="ro' + (isAns ? ' correct' : '') + '"><span class="ro-key">' + o.key + '</span><span class="ro-text">' + esc(o.text) + '</span>' + (isAns ? '<span class="ro-tag">正确答案</span>' : '') + '</div>';
+    }).join('');
+    return '<details class="rev hist-rev fav-rev">' +
+      '<summary>' +
+        '<span class="rev-no">' + (i + 1) + '</span>' +
+        '<span class="rev-sum">' +
+          '<span class="rev-tags"><i class="pill ' + q.type + '">' + (q.type === 'single' ? '单选' : '多选') + '</i><i class="pill chap">' + esc(q.chapterLabel) + '</i><span class="hist-status ' + (seen ? 'fixed' : 'todo') + '">' + (seen ? '已练过' : '未练') + '</span></span>' +
+          '<span class="rev-stem">' + stemHtml(q.stem) + '</span>' +
+          '<span class="hist-meta">★ 收藏于 ' + fmtDateTime(rec.starredAt) + '</span>' +
+        '</span>' +
+        '<span class="hist-ans">★ 已收藏</span>' +
+      '</summary>' +
+      '<div class="rev-body">' +
+        '<div class="rev-answer-line"><span>正确答案：<b class="ok">' + q.answer.join('') + '</b></span><span>题型：' + (q.type === 'single' ? '单选题' : '多选题') + '</span></div>' +
+        '<div class="rev-opts">' + opts + '</div>' +
+        explainHtml(q) +
+        '<div class="fav-actions">' +
+          '<button type="button" class="btn btn-primary btn-sm" data-action="practice-single-fav" data-qid="' + esc(q.qid) + '">练这题</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-action="unfav" data-qid="' + esc(q.qid) + '">取消收藏</button>' +
+        '</div>' +
+      '</div>' +
+    '</details>';
+  }).join('');
+
+  let content;
+  if(total === 0){
+    content = '<div class="empty-ok"><div class="eo-ico">★</div><h3>还没有收藏题目</h3><p>做题时点题目右上角的「☆ 收藏」给题目标星，收藏的题会集中显示在这里，方便反复复习。</p><div class="hist-empty-actions"><button type="button" class="btn btn-primary" data-action="home">去选章节做题</button></div></div>';
+  } else if(visible.length === 0){
+    content = '<div class="empty-ok"><div class="eo-ico">0</div><h3>这一章暂无收藏题目</h3><p>切换到其他章节或查看全部。</p></div>';
+  } else {
+    content = '<div class="rev-list">' + items + '</div>';
+  }
+
+  app.innerHTML =
+  '<div class="page result hist-page">' +
+    '<div class="hist-top">' +
+      '<div class="hist-bar">' +
+        '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
+        '<div><h1 class="hist-title">收藏夹</h1><p class="hist-sub">给题目标星的题目会集中显示在这里 · 共 ' + total + ' 道</p></div>' +
+      '</div>' +
+      (total ? '<div class="hist-summary">' +
+        '<div class="hist-stats">' +
+          '<div><b>' + total + '</b><span>收藏题目</span></div>' +
+          '<div><b style="color:var(--green)">' + practiced + '</b><span>已练过</span></div>' +
+          '<div><b style="color:#8a6216">' + (total - practiced) + '</b><span>未练</span></div>' +
+        '</div>' +
+        '<div class="hist-actions">' +
+          '<button type="button" class="btn btn-primary" data-action="practice-fav-all">练习全部收藏（' + total + '）</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="clear-favs">清空收藏</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="hist-chips">' + chips + '</div>' : '') +
+      content +
+    '</div>' +
+  '</div>';
+  window.scrollTo(0, 0);
+}
+
 /* ================= modal ================= */
 function openModal(html){
   const root = $('#modal-root');
@@ -1347,6 +1476,45 @@ document.addEventListener('click', function(e){
   if(a === 'confirm-answer'){ submitCurrent(); return; }
   if(a === 'finish-practice'){ finishPractice(); return; }
   if(a === 'open-history'){ renderHistory(); return; }
+  if(a === 'open-favorites'){ renderFavorites(); return; }
+  if(a === 'toggle-fav'){
+    if(!session) return;
+    const q = currentQ(); if(!q) return;
+    const on = toggleFav(q.qid);
+    el.classList.toggle('on', on);
+    el.setAttribute('aria-pressed', String(on));
+    el.setAttribute('aria-label', on ? '取消收藏' : '收藏本题');
+    el.setAttribute('title', on ? '取消收藏' : '收藏本题');
+    const txt = el.querySelector('.star-txt'); if(txt) txt.textContent = on ? '已收藏' : '收藏';
+    return;
+  }
+  if(a === 'fav-filter'){ ui.favChapter = Number(el.dataset.ch || 0); renderFavorites(); return; }
+  if(a === 'practice-fav-all'){
+    const ids = getFavList().map(function(x){ return x.q.qid; });
+    if(!ids.length) return;
+    withActiveGuard(function(){ startFromQids(ids, {title: '收藏题重练', shufQ: true}); });
+    return;
+  }
+  if(a === 'practice-single-fav'){
+    const qid = el.dataset.qid;
+    if(!qid || !BY_ID.has(qid)) return;
+    withActiveGuard(function(){ startFromQids([qid], {title: '收藏题练习', shufQ: false}); });
+    return;
+  }
+  if(a === 'unfav'){
+    const qid = el.dataset.qid;
+    if(qid){ toggleFav(qid); renderFavorites(); }
+    return;
+  }
+  if(a === 'clear-favs'){
+    openConfirm({
+      title: '清空收藏夹？',
+      text: '清空后所有已收藏的题目都会被移除，无法恢复。',
+      okText: '清空', cancelText: '取消', danger: true,
+      onOk: function(){ clearFavs(); renderFavorites(); }
+    });
+    return;
+  }
   if(a === 'hist-filter'){ ui.histChapter = Number(el.dataset.ch || 0); renderHistory(); return; }
   if(a === 'practice-history-all'){
     const ids = getHistoryList().map(function(x){ return x.q.qid; });
