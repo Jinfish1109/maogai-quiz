@@ -92,13 +92,16 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .kicker{margin:0 0 6px;font-size:12.5px;letter-spacing:.09em;color:var(--red);font-weight:600}
 .brand h1{font-family:var(--serif);font-size:clamp(28px,3.6vw,38px);line-height:1.2;margin:0 0 8px;letter-spacing:.02em;font-weight:700}
 .lede{margin:0;color:var(--ink-2);font-size:14.5px;max-width:560px}
-.hero-side{display:flex;flex-direction:column;gap:12px;align-items:stretch;min-width:250px}
+.hero-side{display:flex;flex-direction:column;gap:10px;align-items:stretch;min-width:300px;max-width:390px;width:100%}
 .hero-stats{display:flex;gap:16px;justify-content:flex-end;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3)}
 .hero-stats b{font-family:var(--serif);font-size:19px;color:var(--ink);margin-right:2px;font-weight:700}
-.wrong-entry{display:flex;align-items:center;gap:11px;text-align:left;background:var(--paper-3);border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;box-shadow:var(--shadow-sm);transition:border-color .15s,transform .15s,box-shadow .15s}
+.hero-entries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hero-entries .wrong-entry:first-child{grid-column:1/-1}
+.hero-entries .we-arrow{display:none}
+.wrong-entry{display:flex;align-items:center;gap:9px;text-align:left;background:var(--paper-3);border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;box-shadow:var(--shadow-sm);transition:border-color .15s,transform .15s,box-shadow .15s;min-width:0}
 .wrong-entry:hover:not(:disabled){border-color:var(--red);transform:translateY(-1px);box-shadow:var(--shadow)}
 .wrong-entry:disabled{opacity:.72;box-shadow:none}
-.wrong-entry .we-ico{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--red-soft);color:var(--red);font-weight:800;font-family:var(--serif);font-size:16px}
+.wrong-entry .we-ico{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--red-soft);color:var(--red);font-weight:800;font-family:var(--serif);font-size:14px}
 .wrong-entry.empty .we-ico{background:var(--green-soft);color:var(--green)}
 .wrong-entry.hist-entry .we-ico{background:var(--gold-soft);color:#7a5310;font-size:14px}
 .wrong-entry.hist-entry:hover:not(:disabled){border-color:#b08a45}
@@ -109,9 +112,12 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .wrong-entry.note-entry .we-ico{background:#e9efe9;color:#3f5a48;font-size:15px}
 .wrong-entry.note-entry:hover:not(:disabled){border-color:#9fb39f}
 .wrong-entry.note-entry .we-arrow{color:#3f5a48}
+.wrong-entry.kp-entry .we-ico{background:#ece8f2;color:#5a437d;font-size:15px}
+.wrong-entry.kp-entry:hover:not(:disabled){border-color:#a995c4}
+.wrong-entry.kp-entry .we-arrow{color:#5a437d}
 .we-txt{display:flex;flex-direction:column;line-height:1.35;flex:1;min-width:0}
-.we-txt b{font-size:14px}
-.we-txt small{font-size:12px;color:var(--ink-3)}
+.we-txt b{font-size:13px}
+.we-txt small{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .we-arrow{color:var(--red);font-weight:700}
 
 /* ---------- home layout ---------- */
@@ -241,6 +247,45 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .note-empty-actions{margin-top:16px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,10px);background:rgba(35,25,18,.95);color:#f8f1e5;padding:9px 16px;border-radius:99px;font-size:13px;font-weight:600;z-index:90;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;box-shadow:0 10px 26px rgba(25,15,10,.25);white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.kl-top{max-width:920px;margin:0 auto;padding:24px 20px 50px}
+.kl-bar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.kl-title{font-family:var(--serif);font-size:24px;font-weight:700;margin:0;line-height:1.25}
+.kl-sub{margin:3px 0 0;font-size:12.5px;color:var(--ink-3)}
+.kl-top-actions{display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.kl-record{background:var(--paper-2);border:1.5px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow-sm)}
+.kl-record > summary{list-style:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;cursor:pointer;user-select:none}
+.kl-record > summary::-webkit-details-marker{display:none}
+.kl-record > summary:hover{background:rgba(255,255,255,.45)}
+.kl-rec-title{font-family:var(--serif);font-size:16px;font-weight:700;min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kl-rec-meta{font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.kl-rec-stats{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.kl-rec-stats.bad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad-line)}
+.kl-rec-stats.ok{background:var(--green-soft);color:var(--green);border:1px solid var(--green-line)}
+.kl-rec-body{padding:4px 16px 14px;border-top:1px dashed var(--line-2)}
+.kl-chapter{margin-top:10px}
+.kl-chapter-title{font-size:13.5px;font-weight:700;font-family:var(--serif);margin:0 0 6px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.kl-chip{font-family:var(--sans);font-size:11px;font-weight:700;color:var(--bad);background:var(--bad-soft);border:1px solid var(--bad-line);border-radius:99px;padding:0 7px}
+.cl-list{display:flex;flex-direction:column;gap:6px}
+.cl-item{display:flex;align-items:flex-start;gap:9px;background:var(--paper-3);border:1px solid var(--line-2);border-radius:10px;padding:9px 11px;cursor:pointer;transition:background .15s,border-color .15s}
+.cl-item:hover{border-color:#c9b797}
+.cl-item input[type=checkbox]{width:18px;height:18px;flex:none;margin-top:2px;accent-color:var(--green);cursor:pointer}
+.cl-main{min-width:0;flex:1}
+.cl-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;line-height:1.4}
+.cl-name{font-size:13.5px;font-weight:700;color:var(--ink)}
+.cl-err{font-size:11px;font-weight:700;color:var(--bad);background:var(--bad-soft);border:1px solid var(--bad-line);border-radius:99px;padding:0 7px;white-space:nowrap}
+.cl-sum{margin:4px 0 0;font-size:12px;line-height:1.65;color:var(--ink-2)}
+.cl-tip{margin:3px 0 0;font-size:12px;line-height:1.65;color:#8a3a2e}
+.cl-item.wrong{border-color:#e8cfc9;background:#fdf7f5}
+.cl-item.done{opacity:.55;background:var(--paper)}
+.cl-item.done .cl-name{text-decoration:line-through}
+.kl-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--ink-3)}
+.kp-save-note{margin-top:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)}
+@media(max-width:680px){
+  .kl-top{padding:16px 12px 36px}
+  .kl-title{font-size:21px}
+  .kl-rec-body{padding:4px 12px 12px}
+  .cl-item{padding:8px 9px}
+}
 
 /* ---------- quiz ---------- */
 .quiz{min-height:100vh;display:flex;flex-direction:column}
@@ -442,7 +487,7 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
   .settings-sec{position:static;order:1}
   .chapters-sec{order:2}
   .hero{padding-top:30px;align-items:flex-start}
-  .hero-side{flex-direction:row;align-items:center;flex-wrap:wrap;min-width:0}
+  .hero-side{flex-direction:column;align-items:stretch;flex-wrap:nowrap;min-width:0;max-width:none;width:100%}
   .hero-stats{justify-content:flex-start}
   .settings-card{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
   .settings-card h2{grid-column:1/-1}
@@ -619,7 +664,7 @@ KNOWLEDGE.forEach(function(ch, ci){
 });
 
 /* ================= storage ================= */
-const K_WRONG = 'mg_wrong_v1', K_STATS = 'mg_stats_v1', K_ACTIVE = 'mg_active_v1', K_HIST = 'mg_wrong_history_v1', K_FAV = 'mg_favorites_v1', K_ORD = 'mg_opt_order_v1', K_NOTES = 'mg_notes_v1';
+const K_WRONG = 'mg_wrong_v1', K_STATS = 'mg_stats_v1', K_ACTIVE = 'mg_active_v1', K_HIST = 'mg_wrong_history_v1', K_FAV = 'mg_favorites_v1', K_ORD = 'mg_opt_order_v1', K_NOTES = 'mg_notes_v1', K_KP_RECORDS = 'mg_kp_records_v1';
 function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 function loadWrong(){
@@ -675,6 +720,43 @@ function updateNoteText(id, text){
 function deleteNote(id){
   const arr = loadNotes().filter(function(x){ return x.id !== id; });
   saveNotes(arr);
+}
+function loadKpRecords(){
+  const arr = lsGet(K_KP_RECORDS, []);
+  return Array.isArray(arr) ? arr.filter(function(r){ return r && r.id && Array.isArray(r.chapterIds); }) : [];
+}
+function saveKpRecords(arr){ lsSet(K_KP_RECORDS, arr); }
+function saveKnowledgeRecord(s){
+  const qs = s.questions || [];
+  const wrongQs = qs.filter(function(q){ return !q.ok; });
+  if(!wrongQs.length) return null;
+  const wrongByKp = {};
+  const chapterIds = [];
+  wrongQs.forEach(function(q){
+    const kid = kpIdOf(q);
+    if(KP_BY_ID.has(kid)){
+      if(!wrongByKp[kid]) wrongByKp[kid] = {id: kid, count: 0};
+      wrongByKp[kid].count++;
+    }
+    if(chapterIds.indexOf(q.chapter) < 0) chapterIds.push(q.chapter);
+  });
+  chapterIds.sort(function(a, b){ return a - b; });
+  const rec = {
+    id: 'k' + Date.now() + Math.random().toString(36).slice(2, 6),
+    title: s.title || '练习',
+    finishedAt: Date.now(),
+    total: qs.length,
+    okCount: qs.length - wrongQs.length,
+    wrongCount: wrongQs.length,
+    chapterIds: chapterIds,
+    wrongKps: Object.keys(wrongByKp).map(function(k){ return {id: k, count: wrongByKp[k].count}; }),
+    checked: {}
+  };
+  const arr = loadKpRecords();
+  arr.unshift(rec);
+  if(arr.length > 60) arr.length = 60;
+  saveKpRecords(arr);
+  return rec;
 }
 function notesForQid(qid){
   return loadNotes().filter(function(n){ return n.qid === qid; }).sort(function(a, b){ return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0); });
@@ -824,6 +906,7 @@ function renderHome(){
   const histCount = getHistoryList().length;
   const favCount = getFavList().length;
   const noteCount = loadNotes().length;
+  const kpRecCount = loadKpRecords().length;
   const active = loadActive();
   let resumeHtml = '';
   if(active){
@@ -872,6 +955,7 @@ function renderHome(){
       '</div>' +
       '<div class="hero-side">' +
         '<div class="hero-stats"><span><b>' + CHAPTERS.length + '</b>章</span><span><b>' + ALL.length + '</b>题</span><span><b>' + TOTAL_SINGLE + '</b>单选</span><span><b>' + TOTAL_MULTI + '</b>多选</span></div>' +
+        '<div class="hero-entries">' +
         '<button type="button" class="wrong-entry' + (wrongCount ? '' : ' empty') + '" data-action="start-wrong-all" ' + (wrongCount ? '' : 'disabled') + '>' +
           '<span class="we-ico">' + (wrongCount ? '!' : '✓') + '</span>' +
           '<span class="we-txt"><b>错题本</b><small>' + (wrongCount ? wrongCount + ' 道错题待重练' : '暂无错题，继续保持') + '</small></span>' +
@@ -879,19 +963,25 @@ function renderHome(){
         '</button>' +
         '<button type="button" class="wrong-entry hist-entry" data-action="open-history">' +
           '<span class="we-ico">史</span>' +
-          '<span class="we-txt"><b>历史错题</b><small>' + (histCount ? '累计 ' + histCount + ' 道 · 点此查看' : '做错的题会自动留档') + '</small></span>' +
+          '<span class="we-txt"><b>历史错题</b><small>' + (histCount ? '累计 ' + histCount + ' 道错题' : '做错的题自动留档') + '</small></span>' +
           '<span class="we-arrow">→</span>' +
         '</button>' +
         '<button type="button" class="wrong-entry fav-entry" data-action="open-favorites">' +
           '<span class="we-ico">★</span>' +
-          '<span class="we-txt"><b>收藏夹</b><small>' + (favCount ? '已收藏 ' + favCount + ' 道 · 点此查看' : '给题目标星，方便集中复习') + '</small></span>' +
+          '<span class="we-txt"><b>收藏夹</b><small>' + (favCount ? '已收藏 ' + favCount + ' 道' : '给题目标星收藏') + '</small></span>' +
           '<span class="we-arrow">→</span>' +
         '</button>' +
         '<button type="button" class="wrong-entry note-entry" data-action="open-notebook">' +
           '<span class="we-ico">笔</span>' +
-          '<span class="we-txt"><b>笔记本</b><small>' + (noteCount ? '已记 ' + noteCount + ' 条笔记 · 点此查看' : '随手记笔记，随时翻看') + '</small></span>' +
+          '<span class="we-txt"><b>笔记本</b><small>' + (noteCount ? '已记 ' + noteCount + ' 条笔记' : '随手记笔记，随时翻看') + '</small></span>' +
           '<span class="we-arrow">→</span>' +
         '</button>' +
+        '<button type="button" class="wrong-entry kp-entry" data-action="open-knowledge">' +
+          '<span class="we-ico">单</span>' +
+          '<span class="we-txt"><b>知识清单</b><small>' + (kpRecCount ? '已存 ' + kpRecCount + ' 份 · 点此复习' : '易错知识点清单，随时复习') + '</small></span>' +
+          '<span class="we-arrow">→</span>' +
+        '</button>' +
+        '</div>' +
       '</div>' +
     '</header>' +
     resumeHtml +
@@ -1214,6 +1304,7 @@ function finishSession(){
   });
   s.finished = true;
   clearActive();
+  saveKnowledgeRecord(s);
   ui.resultTab = s.questions.some(function(q){ return !q.ok; }) ? 'wrong' : 'all';
   renderResult();
   window.scrollTo(0, 0);
@@ -1385,6 +1476,7 @@ function knowledgeSummaryHtml(qs, wrongQs){
     '<div class="kp-block">' +
       '<div class="kp-block-head"><h2 class="kp-title">相关知识点梳理</h2><span class="kp-sub">' + (wrongQs.length ? '按错题所在章节整理，红标为本次易错知识点' : '按本卷章节整理') + '</span></div>' +
       '<div class="kp-outline">' + outlineHtml + '</div>' +
+      (wrongQs.length ? '<div class="kp-save-note">✓ 本次易错知识点清单已自动保存到「知识清单」，可随时回来复习、勾选已掌握 <button type="button" class="link-btn" data-action="open-knowledge">打开知识清单</button></div>' : '') +
     '</div>' +
   '</section>';
 }
@@ -1727,6 +1819,72 @@ function saveQuickNote(){
   }
 }
 
+/* ================= knowledge checklist page ================= */
+function renderKnowledgePage(){
+  clearInterval(timerId); timerId = null; session = null;
+  document.title = '知识清单 · 毛概刷题';
+  const records = loadKpRecords().sort(function(a, b){ return (b.finishedAt || 0) - (a.finishedAt || 0); });
+  let content;
+  if(!records.length){
+    content = '<div class="empty-ok"><div class="eo-ico">单</div><h3>还没有知识清单</h3><p>做完一套卷子并交卷后，会根据错题自动生成「易错知识点总结」和同章知识点清单保存在这里；勾选「已掌握」，方便随时复习。</p><div class="hist-empty-actions"><button type="button" class="btn btn-primary" data-action="home">去选章节做题</button></div></div>';
+  } else {
+    const bodyHtml = records.map(function(rec, idx){
+      const wrongMap = {};
+      (rec.wrongKps || []).forEach(function(w){ if(w && w.id) wrongMap[w.id] = w.count || 1; });
+      const checkedMap = rec.checked || {};
+      const chapters = [];
+      (rec.chapterIds || []).forEach(function(cid){
+        const ch = KNOWLEDGE.find(function(c){ return c.id === cid; });
+        if(ch) chapters.push(ch);
+      });
+      let kpTotal = 0, checkedCount = 0;
+      chapters.forEach(function(ch){ ch.kps.forEach(function(kp){ kpTotal++; if(checkedMap[kp.id]) checkedCount++; }); });
+      const body = chapters.map(function(ch){
+        let wrongInCh = 0;
+        const rows = ch.kps.map(function(kp){
+          const w = wrongMap[kp.id] || 0;
+          if(w) wrongInCh++;
+          const done = !!checkedMap[kp.id];
+          return '<label class="cl-item' + (w ? ' wrong' : '') + (done ? ' done' : '') + '">' +
+            '<input type="checkbox" data-action="toggle-kp-check" data-rec="' + esc(rec.id) + '" data-kp="' + esc(kp.id) + '"' + (done ? ' checked' : '') + '>' +
+            '<span class="cl-main">' +
+              '<span class="cl-head"><b class="cl-name">' + esc(kp.name) + '</b>' + (w ? '<span class="cl-err">本次错 ' + w + ' 题</span>' : '') + '</span>' +
+              '<span class="cl-sum" style="display:block">' + esc(kp.summary) + '</span>' +
+              (w ? '<span class="cl-tip" style="display:block">易错提醒：' + esc(kp.tip) + '</span>' : '') +
+            '</span>' +
+          '</label>';
+        }).join('');
+        return '<div class="kl-chapter"><div class="kl-chapter-title">' + esc(ch.title) + (wrongInCh ? '<span class="kl-chip">错 ' + wrongInCh + ' 个知识点</span>' : '') + '</div><div class="cl-list">' + rows + '</div></div>';
+      }).join('');
+      return '<details class="kl-record"' + (idx === 0 ? ' open' : '') + '>' +
+        '<summary>' +
+          '<span class="kl-rec-title">' + esc(rec.title) + '</span>' +
+          '<span class="kl-rec-stats bad">错 ' + (rec.wrongCount || 0) + ' 题</span>' +
+          '<span class="kl-rec-stats ok">对 ' + (rec.okCount || 0) + '/' + (rec.total || 0) + '</span>' +
+          '<span class="kl-rec-meta">' + fmtDateTime(rec.finishedAt) + '</span>' +
+        '</summary>' +
+        '<div class="kl-rec-body">' +
+          body +
+          '<div class="kl-foot"><span>已掌握 <b data-rec-progress="' + esc(rec.id) + '">' + checkedCount + '</b> / ' + kpTotal + ' 个知识点 · 勾选即自动保存</span>' +
+          '<button type="button" class="link-btn" data-action="delete-kp-record" data-id="' + esc(rec.id) + '">删除本次清单</button></div>' +
+        '</div>' +
+      '</details>';
+    }).join('');
+    content = '<div class="kl-top-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="clear-kp-records">清空全部清单</button></div>' + bodyHtml;
+  }
+  app.innerHTML =
+  '<div class="page">' +
+    '<div class="kl-top">' +
+      '<div class="kl-bar">' +
+        '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
+        '<div><h1 class="kl-title">知识清单</h1><p class="kl-sub">做完一套卷子后，易错知识点总结和相关知识点会自动保存成清单 · 共 ' + records.length + ' 份</p></div>' +
+      '</div>' +
+      content +
+    '</div>' +
+  '</div>';
+  window.scrollTo(0, 0);
+}
+
 /* ================= modal ================= */
 function openModal(html){
   const root = $('#modal-root');
@@ -1823,6 +1981,29 @@ document.addEventListener('click', function(e){
   if(a === 'open-history'){ renderHistory(); return; }
   if(a === 'open-favorites'){ renderFavorites(); return; }
   if(a === 'open-notebook'){ ui.editNoteId = null; renderNotebook(); return; }
+  if(a === 'open-knowledge'){ renderKnowledgePage(); return; }
+  if(a === 'delete-kp-record'){
+    const id = el.dataset.id;
+    openConfirm({
+      title: '删除这份知识清单？',
+      text: '删除后本次保存的知识点清单无法恢复。',
+      okText: '删除', cancelText: '取消', danger: true,
+      onOk: function(){
+        saveKpRecords(loadKpRecords().filter(function(r){ return r.id !== id; }));
+        renderKnowledgePage();
+      }
+    });
+    return;
+  }
+  if(a === 'clear-kp-records'){
+    openConfirm({
+      title: '清空全部知识清单？',
+      text: '所有已保存的知识清单都会被删除，无法恢复。',
+      okText: '清空', cancelText: '取消', danger: true,
+      onOk: function(){ saveKpRecords([]); renderKnowledgePage(); }
+    });
+    return;
+  }
   if(a === 'open-notebook-from-quiz'){
     closeModal();
     if(session) saveActive();
@@ -1972,6 +2153,25 @@ document.addEventListener('click', function(e){
     renderHome();
     window.scrollTo(0, 0);
     return;
+  }
+});
+
+document.addEventListener('change', function(e){
+  const el = e.target.closest('[data-action="toggle-kp-check"]');
+  if(!el) return;
+  const recId = el.dataset.rec, kpId = el.dataset.kp;
+  const arr = loadKpRecords();
+  const rec = arr.find(function(r){ return r.id === recId; });
+  if(!rec) return;
+  if(!rec.checked) rec.checked = {};
+  if(el.checked) rec.checked[kpId] = true; else delete rec.checked[kpId];
+  saveKpRecords(arr);
+  const label = el.closest('.cl-item');
+  if(label) label.classList.toggle('done', el.checked);
+  const recEl = el.closest('.kl-record');
+  const prog = document.querySelector('[data-rec-progress="' + recId + '"]');
+  if(recEl && prog){
+    prog.textContent = recEl.querySelectorAll('input[data-action="toggle-kp-check"]:checked').length;
   }
 });
 
