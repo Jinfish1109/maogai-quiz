@@ -476,6 +476,26 @@ function shuffle(arr){
   }
   return arr;
 }
+function shuffleOptionsUnique(src, qid){
+  if(src.length < 2) return src;
+  const sigOf = function(a){ return a.map(function(o){ return o.orig; }).join(''); };
+  let store = {};
+  let last = null;
+  try{ store = lsGet(K_ORD, {}); if(!store || typeof store !== 'object') store = {}; last = store[qid] || null; }catch(e){}
+  const arr = src.slice();
+  let sig = '';
+  for(let attempt = 0; attempt < 15; attempt++){
+    shuffle(arr);
+    sig = sigOf(arr);
+    if(sig !== last) break;
+  }
+  if(sig === last){
+    const t = arr[arr.length - 1]; arr[arr.length - 1] = arr[arr.length - 2]; arr[arr.length - 2] = t;
+    sig = sigOf(arr);
+  }
+  try{ store[qid] = sig; lsSet(K_ORD, store); }catch(e){}
+  return arr;
+}
 function sameAnswer(a, b){
   if(!a || !b || a.length !== b.length) return false;
   const x = a.slice().sort(), y = b.slice().sort();
@@ -515,7 +535,7 @@ const TOTAL_SINGLE = ALL.filter(function(q){ return q.type === 'single'; }).leng
 const TOTAL_MULTI = ALL.length - TOTAL_SINGLE;
 
 /* ================= storage ================= */
-const K_WRONG = 'mg_wrong_v1', K_STATS = 'mg_stats_v1', K_ACTIVE = 'mg_active_v1', K_HIST = 'mg_wrong_history_v1', K_FAV = 'mg_favorites_v1';
+const K_WRONG = 'mg_wrong_v1', K_STATS = 'mg_stats_v1', K_ACTIVE = 'mg_active_v1', K_HIST = 'mg_wrong_history_v1', K_FAV = 'mg_favorites_v1', K_ORD = 'mg_opt_order_v1';
 function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 function loadWrong(){
@@ -570,8 +590,18 @@ function getHistoryList(){
     if(!q || !(rec.wrongCount > 0)) return;
     list.push({ q: q, rec: rec });
   });
-  list.sort(function(a, b){ return (b.rec.lastWrongAt || 0) - (a.rec.lastWrongAt || 0); });
+  list.sort(function(a, b){ return (b.rec.wrongCount || 0) - (a.rec.wrongCount || 0) || (b.rec.lastWrongAt || 0) - (a.rec.lastWrongAt || 0); });
   return list;
+}
+function getWrongSortedQids(){
+  const wrong = loadWrong();
+  const hist = loadHistory();
+  const arr = Array.from(wrong).map(function(id){
+    const rec = hist[id] || {};
+    return {id: id, n: rec.wrongCount || 0, t: rec.lastWrongAt || 0};
+  });
+  arr.sort(function(a, b){ return b.n - a.n || b.t - a.t; });
+  return arr.map(function(x){ return x.id; });
 }
 function ensureHistorySeed(){
   try{
@@ -644,7 +674,7 @@ const ui = {
   selected: new Set(),
   typeFilter: 'all',
   shufQ: true,
-  shufO: false,
+  shufO: true,
   resultTab: 'wrong',
   histChapter: 0,
   favChapter: 0
@@ -822,7 +852,7 @@ function syncChapterCards(){
 function makeSession(rawList, cfg, title){
   const list = rawList.filter(Boolean).map(function(q){
     let src = q.options.map(function(o){ return {orig: o.key, text: o.text}; });
-    if(cfg.shufO) shuffle(src);
+    if(cfg.shufO) src = shuffleOptionsUnique(src, q.qid);
     const options = src.map(function(o, i){ return {key: String.fromCharCode(65 + i), text: o.text, orig: o.orig}; });
     const answer = options.filter(function(o){ return q.answer.indexOf(o.orig) !== -1; })
                           .map(function(o){ return o.key; }).sort();
@@ -1281,7 +1311,7 @@ function renderHistory(){
     '<div class="hist-top">' +
       '<div class="hist-bar">' +
         '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
-        '<div><h1 class="hist-title">历史错题</h1><p class="hist-sub">记录所有答错过的题，按最近答错时间排序 · 共 ' + total + ' 道</p></div>' +
+        '<div><h1 class="hist-title">历史错题</h1><p class="hist-sub">记录所有答错过的题，按答错次数从多到少排序 · 共 ' + total + ' 道</p></div>' +
       '</div>' +
       (total ? '<div class="hist-summary">' +
         '<div class="hist-stats">' +
@@ -1465,7 +1495,7 @@ document.addEventListener('click', function(e){
   if(a === 'start'){ withActiveGuard(startFromHome); return; }
   if(a === 'start-wrong-all'){
     if(el.disabled) return;
-    withActiveGuard(function(){ startFromQids(Array.from(loadWrong()), {title: '错题重练', shufQ: true}); });
+    withActiveGuard(function(){ startFromQids(getWrongSortedQids(), {title: '错题本重练', shufQ: false}); });
     return;
   }
   if(a === 'resume-quiz'){ resumeActiveSession(); return; }
@@ -1519,14 +1549,14 @@ document.addEventListener('click', function(e){
   if(a === 'practice-history-all'){
     const ids = getHistoryList().map(function(x){ return x.q.qid; });
     if(!ids.length) return;
-    withActiveGuard(function(){ startFromQids(ids, {title: '历史错题重练', shufQ: true}); });
+    withActiveGuard(function(){ startFromQids(ids, {title: '历史错题重练', shufQ: false}); });
     return;
   }
   if(a === 'practice-history-pending'){
     const wrong = loadWrong();
     const ids = getHistoryList().filter(function(x){ return wrong.has(x.q.qid); }).map(function(x){ return x.q.qid; });
     if(!ids.length) return;
-    withActiveGuard(function(){ startFromQids(ids, {title: '待巩固错题重练', shufQ: true}); });
+    withActiveGuard(function(){ startFromQids(ids, {title: '待巩固错题重练', shufQ: false}); });
     return;
   }
   if(a === 'clear-history'){
