@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#a8232a">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23a8232a'/%3E%3Ctext x='32' y='43' font-size='32' text-anchor='middle' fill='%23fff3e2' font-family='serif' font-weight='700'%3E毛%3C/text%3E%3C/svg%3E">
 <title>毛概客观题 · 章节刷题</title>
 <style>
@@ -670,6 +673,7 @@ const QUIZ = {"title":"毛泽东思想和中国特色社会主义理论体系概
 <script>
 (function(){
 'use strict';
+const APP_BUILD_ID = '20261224184832';
 
 /* ================= helpers ================= */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -2944,13 +2948,39 @@ document.addEventListener('keydown', function(e){
   }
 });
 
+/* ================= auto update check ================= */
+let updateChecking = false;
+function checkAppUpdate(){
+  if(updateChecking) return;
+  if(location.protocol !== 'http:' && location.protocol !== 'https:') return;
+  updateChecking = true;
+  fetch('version.json?t=' + Date.now(), {cache: 'no-store'})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(data){
+      if(!data || !data.version || data.version === APP_BUILD_ID) return;
+      const key = 'mg_auto_update_' + data.version;
+      let last = 0;
+      try{ last = Number(sessionStorage.getItem(key)) || 0; }catch(e){}
+      if(Date.now() - last < 30000) return;
+      try{ sessionStorage.setItem(key, String(Date.now())); }catch(e){}
+      const u = new URL(location.href);
+      u.searchParams.set('v', data.version);
+      location.replace(u.toString());
+    })
+    .catch(function(){})
+    .then(function(){ updateChecking = false; });
+}
+
 /* ================= boot ================= */
 window.addEventListener('pagehide', function(){ saveActive(); });
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') saveActive(); });
 ensureHistorySeed();
 renderHome();
 initPresence();
-window.addEventListener('pageshow', function(e){ if(e.persisted) initPresence(); });
+window.addEventListener('pageshow', function(e){ if(e.persisted){ initPresence(); checkAppUpdate(); } });
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') checkAppUpdate(); });
+setTimeout(checkAppUpdate, 400);
+setInterval(checkAppUpdate, 120000);
 })();
 </script>
 </body>
