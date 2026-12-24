@@ -126,6 +126,9 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .wrong-entry.browse-entry:hover:not(:disabled){border-color:#9db8cc}
 .wrong-entry.export-entry .we-ico{background:#f1e9e2;color:#7a4a2a;font-size:15px}
 .wrong-entry.export-entry:hover:not(:disabled){border-color:#c5a88f}
+.hero-entries .wrong-entry.migrate-entry{grid-column:1/-1}
+.wrong-entry.migrate-entry .we-ico{background:#e3eef4;color:#2f607c;font-size:14px}
+.wrong-entry.migrate-entry:hover:not(:disabled){border-color:#9db8cc}
 .we-txt{display:flex;flex-direction:column;line-height:1.35;flex:1;min-width:0}
 .we-txt b{font-size:13px}
 .we-txt small{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -350,6 +353,24 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .cl-item.done .cl-name{text-decoration:line-through}
 .kl-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--ink-3)}
 .kp-save-note{margin-top:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)}
+.mig-top{max-width:820px;margin:0 auto;padding:24px 20px 50px}
+.mig-card{background:var(--paper-2);border:1.5px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow-sm);margin-bottom:14px}
+.mig-card h2{font-family:var(--serif);font-size:18px;margin:0 0 6px;font-weight:700}
+.mig-card p{margin:0 0 10px;font-size:13px;line-height:1.7;color:var(--ink-2)}
+.mig-stats{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
+.mig-stat{background:var(--paper);border:1px solid var(--line-2);border-radius:10px;padding:8px 12px;min-width:86px;text-align:center}
+.mig-stat b{display:block;font-family:var(--serif);font-size:19px;line-height:1.2;color:var(--ink)}
+.mig-stat span{font-size:11px;color:var(--ink-3)}
+.mig-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mig-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.mig-steps{font-size:12.5px;line-height:1.9;color:var(--ink-2);background:var(--paper);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin-top:12px}
+.mig-steps b{color:var(--ink)}
+.mig-result{margin-top:10px;font-size:12.5px;font-weight:600;color:var(--green);background:var(--green-soft);border:1px solid var(--green-line);border-radius:10px;padding:9px 12px}
+.mig-warn{font-size:12px;color:var(--ink-3);line-height:1.7;margin-top:10px}
+@media(max-width:680px){
+  .mig-top{padding:16px 12px 36px}
+  .mig-card{padding:14px 13px}
+}
 @media(max-width:680px){
   .kl-top{padding:16px 12px 36px}
   .kl-title{font-size:21px}
@@ -949,6 +970,8 @@ const ui = {
 let session = null;
 let timerId = null;
 let pendingConfirm = null;
+let pendingImportData = null;
+let migResultMsg = '';
 
 function currentQ(){ return session ? session.questions[session.index] : null; }
 
@@ -1065,6 +1088,11 @@ function renderHome(){
         '<button type="button" class="wrong-entry export-entry" data-action="open-export" ' + (histCount ? '' : 'disabled') + '>' +
           '<span class="we-ico">导</span>' +
           '<span class="we-txt"><b>错题导出</b><small>' + (histCount ? '原卷版 / 解析版' : '暂无错题可导出') + '</small></span>' +
+          '<span class="we-arrow">→</span>' +
+        '</button>' +
+        '<button type="button" class="wrong-entry migrate-entry" data-action="open-migration">' +
+          '<span class="we-ico">迁</span>' +
+          '<span class="we-txt"><b>数据迁移</b><small>电脑 ↔ 手机 同步错题、收藏、笔记、知识清单</small></span>' +
           '<span class="we-arrow">→</span>' +
         '</button>' +
         '</div>' +
@@ -2253,6 +2281,269 @@ function initPresence(){
   ws.onerror = function(){ try{ ws.close(); }catch(e){} };
 }
 
+/* ================= data migration ================= */
+const MIGRATE_KEYS = {
+  wrong: K_WRONG,
+  stats: K_STATS,
+  history: K_HIST,
+  favorites: K_FAV,
+  notes: K_NOTES,
+  kpRecords: K_KP_RECORDS
+};
+function buildBackupObject(){
+  const exportedAt = Date.now();
+  const counts = {
+    wrong: loadWrong().size,
+    history: getHistoryList().length,
+    favorites: getFavList().length,
+    notes: loadNotes().length,
+    kpRecords: loadKpRecords().length
+  };
+  return {
+    app: 'maogai-quiz',
+    version: 1,
+    exportedAt: exportedAt,
+    counts: counts,
+    data: {
+      wrong: Array.from(loadWrong()),
+      stats: loadStats(),
+      history: loadHistory(),
+      favorites: loadFavs(),
+      notes: loadNotes(),
+      kpRecords: loadKpRecords()
+    }
+  };
+}
+function sanitizeBackupData(raw){
+  if(!raw || typeof raw !== 'object') return null;
+  const d = raw.data;
+  if(!d || typeof d !== 'object') return null;
+  const out = {};
+  if(Array.isArray(d.wrong)) out.wrong = d.wrong.filter(function(id){ return typeof id === 'string' && BY_ID.has(id); });
+  if(d.stats && typeof d.stats === 'object' && !Array.isArray(d.stats)){
+    const st = {};
+    Object.keys(d.stats).forEach(function(id){
+      if(!BY_ID.has(id)) return;
+      const v = d.stats[id] || {};
+      st[id] = {seen: Math.max(0, Number(v.seen) || 0), ok: Math.max(0, Number(v.ok) || 0)};
+    });
+    out.stats = st;
+  }
+  if(d.history && typeof d.history === 'object' && !Array.isArray(d.history)){
+    const hs = {};
+    Object.keys(d.history).forEach(function(id){
+      if(!BY_ID.has(id)) return;
+      const v = d.history[id] || {};
+      const rec = {
+        wrongCount: Math.max(0, Number(v.wrongCount) || 0),
+        lastWrongAt: Number(v.lastWrongAt) || 0,
+        lastWrongSelection: Array.isArray(v.lastWrongSelection) ? v.lastWrongSelection.filter(function(k){ return /^[A-E]$/.test(k); }) : []
+      };
+      if(v.lastCorrectAt) rec.lastCorrectAt = Number(v.lastCorrectAt) || 0;
+      hs[id] = rec;
+    });
+    out.history = hs;
+  }
+  if(d.favorites && typeof d.favorites === 'object' && !Array.isArray(d.favorites)){
+    const fav = {};
+    Object.keys(d.favorites).forEach(function(id){
+      if(!BY_ID.has(id)) return;
+      const v = d.favorites[id] || {};
+      fav[id] = {starredAt: Number(v.starredAt) || 0};
+    });
+    out.favorites = fav;
+  }
+  if(Array.isArray(d.notes)){
+    out.notes = d.notes.filter(function(n){ return n && typeof n.text === 'string' && n.text.trim(); }).map(function(n){
+      const now = Date.now();
+      return {
+        id: typeof n.id === 'string' && n.id ? n.id : ('n' + now + Math.random().toString(36).slice(2, 6)),
+        text: String(n.text),
+        createdAt: Number(n.createdAt) || now,
+        updatedAt: Number(n.updatedAt) || Number(n.createdAt) || now,
+        qid: (typeof n.qid === 'string' && BY_ID.has(n.qid)) ? n.qid : '',
+        label: typeof n.label === 'string' ? n.label : ''
+      };
+    });
+  }
+  if(Array.isArray(d.kpRecords)){
+    out.kpRecords = d.kpRecords.filter(function(r){ return r && r.id && Array.isArray(r.chapterIds); }).map(function(r){
+      const checked = {};
+      if(r.checked && typeof r.checked === 'object'){
+        Object.keys(r.checked).forEach(function(k){ if(r.checked[k]) checked[k] = true; });
+      }
+      return {
+        id: String(r.id),
+        title: String(r.title || '练习'),
+        finishedAt: Number(r.finishedAt) || 0,
+        total: Number(r.total) || 0,
+        okCount: Number(r.okCount) || 0,
+        wrongCount: Number(r.wrongCount) || 0,
+        chapterIds: r.chapterIds.map(Number).filter(function(n){ return n >= 1 && n <= 7; }),
+        wrongKps: Array.isArray(r.wrongKps) ? r.wrongKps.filter(function(w){ return w && w.id; }).map(function(w){ return {id: String(w.id), count: Number(w.count) || 1}; }) : [],
+        checked: checked
+      };
+    });
+  }
+  return out;
+}
+function backupSummaryText(data){
+  const parts = [];
+  if(data.wrong) parts.push('错题本 ' + data.wrong.length + ' 道');
+  if(data.history) parts.push('历史错题 ' + Object.keys(data.history).length + ' 道');
+  if(data.favorites) parts.push('收藏 ' + Object.keys(data.favorites).length + ' 道');
+  if(data.notes) parts.push('笔记 ' + data.notes.length + ' 条');
+  if(data.kpRecords) parts.push('知识清单 ' + data.kpRecords.length + ' 份');
+  return parts.length ? parts.join('、') : '没有可识别的数据';
+}
+function applyImportData(data, mode){
+  const local = {
+    wrong: Array.from(loadWrong()),
+    stats: loadStats(),
+    history: loadHistory(),
+    favorites: loadFavs(),
+    notes: loadNotes(),
+    kpRecords: loadKpRecords()
+  };
+  let merged = {};
+  if(mode === 'overwrite'){
+    merged = {
+      wrong: data.wrong || [],
+      stats: data.stats || {},
+      history: data.history || {},
+      favorites: data.favorites || {},
+      notes: data.notes || [],
+      kpRecords: data.kpRecords || []
+    };
+  } else {
+    // wrong
+    const wrongSet = new Set(local.wrong);
+    (data.wrong || []).forEach(function(id){ if(BY_ID.has(id)) wrongSet.add(id); });
+    merged.wrong = Array.from(wrongSet);
+    // stats
+    const stats = {};
+    Object.keys(local.stats).forEach(function(id){ stats[id] = {seen: Number(local.stats[id].seen) || 0, ok: Number(local.stats[id].ok) || 0}; });
+    Object.keys(data.stats || {}).forEach(function(id){
+      if(!stats[id]) stats[id] = {seen: 0, ok: 0};
+      stats[id].seen += Number(data.stats[id].seen) || 0;
+      stats[id].ok += Number(data.stats[id].ok) || 0;
+    });
+    merged.stats = stats;
+    // history
+    const hist = {};
+    Object.keys(local.history).forEach(function(id){ hist[id] = Object.assign({}, local.history[id]); });
+    Object.keys(data.history || {}).forEach(function(id){
+      const inc = data.history[id] || {};
+      const cur = hist[id];
+      if(!cur){ hist[id] = Object.assign({}, inc); return; }
+      const newer = (inc.lastWrongAt || 0) >= (cur.lastWrongAt || 0) ? inc : cur;
+      hist[id] = {
+        wrongCount: (Number(cur.wrongCount) || 0) + (Number(inc.wrongCount) || 0),
+        lastWrongAt: Math.max(Number(cur.lastWrongAt) || 0, Number(inc.lastWrongAt) || 0),
+        lastWrongSelection: Array.isArray(newer.lastWrongSelection) ? newer.lastWrongSelection.slice() : [],
+        lastCorrectAt: Math.max(Number(cur.lastCorrectAt) || 0, Number(inc.lastCorrectAt) || 0)
+      };
+    });
+    merged.history = hist;
+    // favorites
+    const fav = {};
+    Object.keys(local.favorites).forEach(function(id){ fav[id] = local.favorites[id]; });
+    Object.keys(data.favorites || {}).forEach(function(id){
+      if(!fav[id]) fav[id] = data.favorites[id];
+      else fav[id].starredAt = Math.max(Number(fav[id].starredAt) || 0, Number(data.favorites[id].starredAt) || 0) || fav[id].starredAt;
+    });
+    merged.favorites = fav;
+    // notes dedupe by id
+    const notes = local.notes.slice();
+    const noteIds = new Set(notes.map(function(n){ return n.id; }));
+    (data.notes || []).forEach(function(n){ if(!noteIds.has(n.id)){ notes.push(n); noteIds.add(n.id); } });
+    merged.notes = notes;
+    // kpRecords dedupe by id, merge checked
+    const recs = local.kpRecords.slice();
+    const recMap = {};
+    recs.forEach(function(r, i){ recMap[r.id] = i; });
+    (data.kpRecords || []).forEach(function(r){
+      if(recMap[r.id] !== undefined){
+        const cur = recs[recMap[r.id]];
+        const checked = Object.assign({}, cur.checked || {});
+        Object.keys(r.checked || {}).forEach(function(k){ if(r.checked[k]) checked[k] = true; });
+        cur.checked = checked;
+      } else { recs.push(r); recMap[r.id] = recs.length - 1; }
+    });
+    merged.kpRecords = recs;
+  }
+  lsSet(K_WRONG, merged.wrong);
+  lsSet(K_STATS, merged.stats);
+  lsSet(K_HIST, merged.history);
+  lsSet(K_FAV, merged.favorites);
+  lsSet(K_NOTES, merged.notes);
+  lsSet(K_KP_RECORDS, merged.kpRecords);
+  migResultMsg = (mode === 'overwrite' ? '已覆盖导入：' : '已合并导入：') + backupSummaryText(data);
+}
+function handleImportFile(file){
+  if(!file){ return; }
+  const reader = new FileReader();
+  reader.onload = function(){
+    let raw;
+    try{ raw = JSON.parse(String(reader.result || '').replace(/^\ufeff/, '')); }catch(e){ toast('文件不是有效的备份 JSON'); return; }
+    if(!raw || raw.app !== 'maogai-quiz'){ toast('这不是毛概刷题的备份文件'); return; }
+    const data = sanitizeBackupData(raw);
+    if(!data){ toast('备份文件内容格式不正确'); return; }
+    pendingImportData = data;
+    openModal(
+      '<div class="modal-head"><div><h3 class="modal-title">导入备份</h3><p class="modal-sub">' + esc(backupSummaryText(data)) + '</p></div>' +
+      '<button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">✕</button></div>' +
+      '<p class="modal-text">请选择导入方式：<br><b>合并导入</b>：保留本机现有数据，并与备份合并（推荐）；<br><b>覆盖导入</b>：用备份数据替换本机的错题本、历史错题、收藏、笔记和知识清单。</p>' +
+      '<div class="modal-actions">' +
+        '<button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>' +
+        '<button type="button" class="btn btn-outline-red" data-action="do-import" data-mode="overwrite">覆盖导入</button>' +
+        '<button type="button" class="btn btn-primary" data-action="do-import" data-mode="merge">合并导入</button>' +
+      '</div>'
+    );
+  };
+  reader.onerror = function(){ toast('读取文件失败，请重试'); };
+  reader.readAsText(file, 'utf-8');
+}
+function renderMigration(){
+  clearInterval(timerId); timerId = null; session = null;
+  document.title = '数据迁移 · 毛概刷题';
+  const counts = {
+    wrong: loadWrong().size,
+    history: getHistoryList().length,
+    favorites: getFavList().length,
+    notes: loadNotes().length,
+    kpRecords: loadKpRecords().length
+  };
+  const stat = function(n, label){ return '<div class="mig-stat"><b>' + n + '</b><span>' + label + '</span></div>'; };
+  app.innerHTML =
+  '<div class="page">' +
+    '<div class="mig-top">' +
+      '<div class="kl-bar">' +
+        '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
+        '<div><h1 class="kl-title">数据迁移</h1><p class="kl-sub">在电脑和手机之间同步错题本、历史错题、收藏夹、笔记本、知识清单</p></div>' +
+      '</div>' +
+      '<div class="mig-card">' +
+        '<h2>① 从本机导出备份</h2>' +
+        '<p>当前这台设备上的刷题数据：</p>' +
+        '<div class="mig-stats">' + stat(counts.wrong, '待巩固错题') + stat(counts.history, '历史错题') + stat(counts.favorites, '收藏') + stat(counts.notes, '笔记') + stat(counts.kpRecords, '知识清单') + '</div>' +
+        '<div class="mig-actions"><button type="button" class="btn btn-primary" data-action="export-backup">导出备份文件（.json）</button></div>' +
+        '<div class="mig-steps"><b>迁移步骤：</b><br>1. 在电脑上点「导出备份文件」；<br>2. 把下载的 JSON 文件通过微信「文件传输助手」/ QQ / 网盘发到手机；<br>3. 手机打开本网页 → 数据迁移 → ② 选择这个文件导入。</div>' +
+      '</div>' +
+      '<div class="mig-card">' +
+        '<h2>② 在本机导入备份</h2>' +
+        '<p>选择之前在另一台设备导出的备份文件（.json），导入时可选择「合并导入」或「覆盖导入」。</p>' +
+        '<div class="mig-actions">' +
+          '<input type="file" id="mig-file" class="mig-file" accept=".json,application/json">' +
+          '<button type="button" class="btn btn-dark" data-action="pick-backup">选择备份文件</button>' +
+          (migResultMsg ? '<span class="mig-result">' + esc(migResultMsg) + '</span>' : '') +
+        '</div>' +
+        '<div class="mig-warn">说明：迁移包含错题本、历史错题、收藏夹、笔记本、知识清单和练习统计；不包含「正在做的一套题」的临时进度，也不会上传到服务器。备份文件是本机数据的完整副本，请妥善保管。</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+  window.scrollTo(0, 0);
+}
+
 /* ================= modal ================= */
 function openModal(html){
   const root = $('#modal-root');
@@ -2351,6 +2642,37 @@ document.addEventListener('click', function(e){
   if(a === 'open-notebook'){ ui.editNoteId = null; renderNotebook(); return; }
   if(a === 'open-knowledge'){ renderKnowledgePage(); return; }
   if(a === 'open-export'){ openExportModal(); return; }
+  if(a === 'open-migration'){ migResultMsg = ''; renderMigration(); return; }
+  if(a === 'export-backup'){
+    const obj = buildBackupObject();
+    const content = JSON.stringify(obj, null, 1);
+    const fname = '毛概刷题备份_' + nowStamp() + '.json';
+    try{
+      const blob = new Blob([content], {type: 'application/json;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = fname; document.body.appendChild(link); link.click();
+      setTimeout(function(){ document.body.removeChild(link); URL.revokeObjectURL(url); }, 1000);
+      toast('已导出备份：' + fname);
+    }catch(e){ toast('导出失败，请更换浏览器重试'); }
+    return;
+  }
+  if(a === 'pick-backup'){
+    const inp = document.getElementById('mig-file');
+    if(inp) inp.click();
+    return;
+  }
+  if(a === 'do-import'){
+    if(!pendingImportData) return;
+    const mode = el.dataset.mode === 'overwrite' ? 'overwrite' : 'merge';
+    const data = pendingImportData;
+    pendingImportData = null;
+    closeModal();
+    applyImportData(data, mode);
+    toast(mode === 'overwrite' ? '已覆盖导入备份' : '已合并导入备份');
+    renderMigration();
+    return;
+  }
   if(a === 'do-export'){
     const scope = el.dataset.scope || 'all';
     const withAns = el.dataset.fmt === 'solution';
@@ -2551,6 +2873,12 @@ document.addEventListener('click', function(e){
 });
 
 document.addEventListener('change', function(e){
+  if(e.target && e.target.id === 'mig-file'){
+    const f = e.target.files && e.target.files[0];
+    if(f) handleImportFile(f);
+    e.target.value = '';
+    return;
+  }
   const el = e.target.closest('[data-action="toggle-kp-check"]');
   if(!el) return;
   const recId = el.dataset.rec, kpId = el.dataset.kp;
