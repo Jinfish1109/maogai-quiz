@@ -215,18 +215,22 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .qmain{flex:1;width:100%;max-width:860px;margin:0 auto;padding:26px 20px 140px}
 .qcard{position:relative;background:var(--paper-2);border:1.5px solid var(--line);border-radius:20px;padding:26px 30px 28px;box-shadow:var(--shadow);overflow:hidden;animation:rise .28s cubic-bezier(.2,.7,.3,1) both}
 .qcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--red) 0%,var(--red) 55%,var(--gold) 100%)}
-.qmeta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:16px;font-size:12px}
+.qhead{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.qtype-mark{width:74px;height:74px;flex:none;border-radius:16px;display:grid;place-items:center;font-family:var(--serif);font-weight:900;font-size:44px;line-height:1;color:#fff8ef;user-select:none}
+.qtype-mark.single{background:linear-gradient(145deg,#c93138,#8c1a20);box-shadow:0 7px 18px rgba(168,35,42,.32),inset 0 0 0 2px rgba(255,246,232,.38),inset 0 0 0 5px rgba(140,26,32,.45)}
+.qtype-mark.multi{background:linear-gradient(145deg,#b5801f,#76500e);box-shadow:0 7px 18px rgba(118,80,14,.3),inset 0 0 0 2px rgba(255,246,232,.38),inset 0 0 0 5px rgba(118,80,14,.45)}
+.qtype-mark span{display:block;transform:translateY(-2px)}
+.qhead-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.qmeta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px}
+.qtype-line{font-family:var(--serif);font-size:17px;font-weight:800;line-height:1.35;letter-spacing:.03em}
+.qtype-line.single{color:var(--red-deep)}
+.qtype-line.multi{color:#7a5310}
+.qtype-line small{font-family:var(--sans);font-size:12px;font-weight:600;color:var(--ink-2);margin-left:7px;letter-spacing:0}
 .pill{display:inline-flex;align-items:center;font-style:normal;font-weight:600;border-radius:99px;padding:3px 10px;font-size:12px;line-height:1.5;white-space:nowrap;border:1px solid transparent}
 .pill.single{background:var(--red);color:#fff8ef;border-color:var(--red);font-weight:700}
 .pill.multi{background:#8a5f17;color:#fff8ef;border-color:#8a5f17;font-weight:700}
 .pill.chap{background:#ede6d8;color:var(--ink-2);border-color:var(--line)}
 .pill.hint{background:transparent;color:var(--ink-3);border:1px dashed var(--line)}
-.type-badge{display:inline-flex;align-items:center;justify-content:center;font-weight:800;border-radius:9px;padding:5px 13px;font-size:14px;line-height:1.35;letter-spacing:.08em;color:#fff8ef;flex:none}
-.type-badge.single{background:linear-gradient(135deg,#bc2c33,#8f1d22);box-shadow:0 3px 9px rgba(168,35,42,.28)}
-.type-badge.multi{background:linear-gradient(135deg,#a3731b,#7a5310);box-shadow:0 3px 9px rgba(122,83,16,.26)}
-.type-desc{font-size:12.5px;font-weight:700;letter-spacing:.01em;line-height:1.4}
-.type-desc.single{color:var(--red-deep)}
-.type-desc.multi{color:#7a5310}
 .feedback{margin-top:18px;display:flex;gap:11px;align-items:flex-start;border-radius:13px;padding:13px 15px;animation:pop .2s ease both}
 .feedback.ok{background:var(--green-soft);border:1px solid var(--green-line);color:#154f3a}
 .feedback.bad{background:var(--bad-soft);border:1px solid var(--bad-line);color:#7e1a15}
@@ -403,9 +407,11 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
   .sheet-btn{padding:6px 9px;font-size:12px}
   .qmain{padding:16px 12px 150px}
   .qcard{padding:18px 16px 20px;border-radius:16px}
-  .qmeta{gap:6px;margin-bottom:13px}
-  .type-badge{font-size:13px;padding:4px 10px;border-radius:8px}
-  .type-desc{font-size:12px}
+  .qhead{gap:10px;margin-bottom:12px}
+  .qtype-mark{width:62px;height:62px;border-radius:13px;font-size:37px}
+  .qmeta{gap:6px}
+  .qtype-line{font-size:15.5px;display:flex;flex-direction:column;gap:1px}
+  .qtype-line small{margin-left:0;font-size:11.5px;line-height:1.4}
   .qstem{font-size:16.5px;line-height:1.75;margin-bottom:16px}
   .opt{font-size:15px;padding:11px 12px;gap:10px}
   .opt-key{width:26px;height:26px;font-size:12px}
@@ -897,11 +903,15 @@ function renderQuiz(){
     '</div>' +
     '<main class="qmain">' +
       '<article class="qcard" data-qid="' + esc(q.qid) + '">' +
-        '<div class="qmeta">' +
-          '<span class="type-badge ' + q.type + '">' + (q.type === 'single' ? '单选题' : '多选题') + '</span>' +
-          '<span class="type-desc ' + q.type + '">' + (q.type === 'single' ? '选出 1 个正确答案' : '选出全部正确答案 · 漏选、错选不得分') + '</span>' +
-          '<span class="pill chap">' + esc(q.chapterLabel) + '</span>' +
-          '<span class="qcount">第 ' + (s.index + 1) + ' / ' + total + ' 题</span>' +
+        '<div class="qhead">' +
+          '<div class="qtype-mark ' + q.type + '" role="img" aria-label="' + (q.type === 'single' ? '单选题' : '多选题') + '"><span aria-hidden="true">' + (q.type === 'single' ? '单' : '多') + '</span></div>' +
+          '<div class="qhead-main">' +
+            '<div class="qmeta">' +
+              '<span class="pill chap">' + esc(q.chapterLabel) + '</span>' +
+              '<span class="qcount">第 ' + (s.index + 1) + ' / ' + total + ' 题</span>' +
+            '</div>' +
+            '<div class="qtype-line ' + q.type + '">' + (q.type === 'single' ? '单选题' : '多选题') + '<small>' + (q.type === 'single' ? '选出 1 个正确答案' : '选出全部正确答案 · 漏选、错选不得分') + '</small></div>' +
+          '</div>' +
         '</div>' +
         '<h2 class="qstem">' + stemHtml(q.stem) + '</h2>' +
         '<div class="opts" role="group" aria-label="选项">' + q.options.map(function(o){ return optHtml(q, o); }).join('') + '</div>' +
