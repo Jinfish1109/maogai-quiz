@@ -202,10 +202,18 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .bg-count{flex:none;font-size:11.5px;font-weight:700;color:var(--grp-ink);background:var(--grp-soft);border:1px solid var(--grp-line);border-radius:99px;padding:2px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bg-banks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1}
 .group-xigai .bg-banks{grid-template-columns:1fr}
-.group-xigai .bank-opt{max-width:480px}
-.bank-opt{position:relative;display:flex;align-items:center;gap:11px;text-align:left;background:var(--paper-3);border:1.5px solid var(--line);border-radius:13px;padding:11px 13px;transition:border-color .15s,box-shadow .15s,transform .15s,background .15s;min-width:0;min-height:72px}
+.bank-opt{position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--paper-3);border:1.5px solid var(--line);border-radius:13px;padding:10px 12px;transition:border-color .15s,box-shadow .15s,transform .15s,background .15s;min-width:0;min-height:72px}
 .bank-opt:hover{border-color:#c3b195;transform:translateY(-1px);box-shadow:var(--shadow-sm)}
 .bank-opt:active{transform:translateY(0)}
+.bank-pick{flex:1 1 190px;display:flex;align-items:center;gap:11px;text-align:left;min-width:0;min-height:48px;border-radius:8px}
+.bank-scope{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper-2);font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap;min-height:36px;transition:border-color .15s,background .15s,color .15s}
+.bank-scope:hover:not(:disabled){border-color:var(--grp-accent);color:var(--ink)}
+.bank-scope:disabled{opacity:.55}
+.bank-scope .sc-box{flex:none;width:16px;height:16px;border-radius:5px;border:1.5px solid #c5b6a1;background:var(--paper-3);display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1;color:transparent;transition:background-color .15s,border-color .15s,color .15s}
+.bank-scope.on{border-color:var(--grp-line);background:var(--grp-soft);color:var(--grp-ink)}
+.bank-scope.on .sc-box{background:var(--grp-accent);border-color:var(--grp-accent);color:#fff}
+.bank-scope em{font-style:normal;font-size:11px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.bank-scope.on em{color:var(--grp-ink)}
 .bo-radio{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid #c5b6a1;background:var(--paper-3);display:grid;place-items:center;transition:border-color .15s,background .15s}
 .bo-radio::after{content:"";width:8px;height:8px;border-radius:50%;background:transparent;transform:scale(.5);transition:transform .15s,background .15s}
 .bank-opt.selected{border-color:var(--grp-accent);background:linear-gradient(155deg,#fffdf9,var(--grp-soft));box-shadow:0 0 0 1px var(--grp-accent),0 6px 16px rgba(70,46,22,.08)}
@@ -252,6 +260,9 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .chapter-card:hover{border-color:#c3b195;transform:translateY(-2px);box-shadow:var(--shadow-sm)}
 .chapter-card:active{transform:translateY(0)}
 .chapter-card.selected{border-color:var(--red);background:linear-gradient(155deg,#fffaf6 0%,#fdf1ee 100%);box-shadow:0 0 0 1px var(--red),0 8px 20px rgba(168,35,42,.11)}
+.chapter-card:disabled{opacity:.52;cursor:not-allowed;box-shadow:none;transform:none}
+.chapter-card:disabled:hover{border-color:var(--line);transform:none;box-shadow:none}
+.chapter-card .ch-empty-tag{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:var(--green);background:var(--green-soft);border:1px solid var(--green-line);border-radius:99px;padding:0 8px;align-self:flex-start}
 .ch-num{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--paper);border:1px solid var(--line);font-family:var(--serif);font-weight:700;font-size:17px;color:var(--ink-2);transition:background-color .15s,border-color .15s,color .15s}
 .chapter-card.selected .ch-num{background:var(--red);border-color:var(--red);color:#fff7ea}
 .ch-body{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
@@ -758,7 +769,9 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
   .bank-sec{padding:0 14px;margin-bottom:16px}
   .bank-group{padding:13px 12px 12px;border-radius:16px;gap:10px}
   .bg-banks{gap:8px}
-  .bank-opt{padding:10px 10px;min-height:64px;gap:9px}
+  .bank-opt{padding:10px 10px;min-height:64px;gap:8px}
+  .bank-pick{flex-basis:160px}
+  .bank-scope{min-height:38px}
   .cross-bank{padding:10px 12px;gap:10px}
   .cross-txt small{display:none}
   .cross-state{padding:2px 8px}
@@ -851,7 +864,7 @@ const QUIZ = {"title":"毛泽东思想和中国特色社会主义理论体系概
 <script>
 (function(){
 'use strict';
-const APP_BUILD_ID = '20261227232817';
+const APP_BUILD_ID = '20261227234317';
 
 /* ================= helpers ================= */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -1231,16 +1244,19 @@ function loadHomePref(){
   if(bank === 'all' && banks.length <= 1) bank = bankIds[0];
   let qLimit = 0;
   if(typeof o.qLimit === 'number' && o.qLimit >= 1 && o.qLimit <= 999) qLimit = Math.floor(o.qLimit);
-  return {book: book, bank: bank, qLimit: qLimit};
+  const scope = {};
+  BANK_META.forEach(function(b){ scope[b.id] = (o.scope && o.scope[b.id] === 'unseen') ? 'unseen' : 'all'; });
+  return {book: book, bank: bank, qLimit: qLimit, scope: scope};
 }
 function saveHomePref(){
-  lsSet(K_HOME_PREF, {book: ui.book, bank: ui.bank, qLimit: ui.qLimit});
+  lsSet(K_HOME_PREF, {book: ui.book, bank: ui.bank, qLimit: ui.qLimit, scope: ui.scope});
 }
 const UI_PREF = loadHomePref();
 const ui = {
   book: UI_PREF.book,
   bank: UI_PREF.bank,
   qLimit: UI_PREF.qLimit,
+  scope: UI_PREF.scope,
   selected: new Set(),
   typeFilter: 'all',
   shufQ: true,
@@ -1270,12 +1286,37 @@ function bankChapters(bankId){
   if(bankId === 'all') return CHAPTERS.slice();
   return CHAPTERS.filter(function(c){ return c.bank === bankId; });
 }
+function scopeOfBank(bankId){
+  return (ui.scope && ui.scope[bankId] === 'unseen') ? 'unseen' : 'all';
+}
+function isSeenQuestion(q, stats){
+  const st = stats && stats[q.qid];
+  return !!(st && st.seen);
+}
+function questionFits(q, c, stats){
+  if(ui.typeFilter !== 'all' && q.type !== ui.typeFilter) return false;
+  if(scopeOfBank(c.bank) === 'unseen' && isSeenQuestion(q, stats)) return false;
+  return true;
+}
+function eligibleCountForChapter(c, stats){
+  let n = 0;
+  c.questions.forEach(function(q){ if(questionFits(q, c, stats)) n++; });
+  return n;
+}
+function unseenCountBank(bankId, stats){
+  let n = 0;
+  bankChapters(bankId).forEach(function(c){
+    c.questions.forEach(function(q){ if(!isSeenQuestion(q, stats)) n++; });
+  });
+  return n;
+}
 function countSelected(){
+  const stats = loadStats();
   let n = 0;
   CHAPTERS.forEach(function(c){
     if(ui.bank !== 'all' && c.bank !== ui.bank) return;
     if(!ui.selected.has(c.id)) return;
-    c.questions.forEach(function(q){ if(ui.typeFilter === 'all' || q.type === ui.typeFilter) n++; });
+    n += eligibleCountForChapter(c, stats);
   });
   return n;
 }
@@ -1323,6 +1364,11 @@ function renderHome(){
   const isAll = ui.bank === 'all';
   const curBank = isAll ? null : (BANK_BY_ID.get(ui.bank) || curBookBanks[0]);
   const curChapters = bankChapters(ui.bank);
+  // 清掉当前筛选/范围下已无可练题目的已选章节
+  Array.from(ui.selected).forEach(function(id){
+    const c = CH_BY_ID.get(id);
+    if(c && eligibleCountForChapter(c, stats) === 0) ui.selected.delete(id);
+  });
   const bankCount = function(b){
     return bankChapters(b.id).reduce(function(n, c){ return n + c.questions.length; }, 0);
   };
@@ -1330,14 +1376,23 @@ function renderHome(){
     const chs = bankChapters(b.id);
     const qn = bankCount(b);
     const on = ui.bank === b.id;
-    return '<button type="button" class="bank-opt' + (on ? ' selected' : '') + '" data-action="set-bank" data-bank="' + esc(b.id) + '" aria-pressed="' + on + '">' +
-      '<span class="bo-radio" aria-hidden="true"></span>' +
-      '<span class="bo-body">' +
-        '<b>' + esc(b.name) + '</b>' +
-        '<small>' + esc(b.desc || '') + '</small>' +
-        '<em>' + chs.length + ' ' + curBook.unit + ' · ' + qn + ' 题</em>' +
-      '</span>' +
-    '</button>';
+    const scOn = scopeOfBank(b.id) === 'unseen';
+    const unseen = unseenCountBank(b.id, stats);
+    return '<div class="bank-opt' + (on ? ' selected' : '') + '">' +
+      '<button type="button" class="bank-pick" data-action="set-bank" data-bank="' + esc(b.id) + '" aria-pressed="' + on + '">' +
+        '<span class="bo-radio" aria-hidden="true"></span>' +
+        '<span class="bo-body">' +
+          '<b>' + esc(b.name) + '</b>' +
+          '<small>' + esc(b.desc || '') + '</small>' +
+          '<em>' + chs.length + ' ' + curBook.unit + ' · ' + qn + ' 题</em>' +
+        '</span>' +
+      '</button>' +
+      '<button type="button" class="bank-scope' + (scOn ? ' on' : '') + '" role="checkbox" aria-checked="' + scOn + '" data-action="toggle-bank-scope" data-bank="' + esc(b.id) + '"' + (unseen === 0 && !scOn ? ' disabled' : '') + ' title="勾选后只练还没有做过的题目">' +
+        '<span class="sc-box" aria-hidden="true">✓</span>' +
+        '<span class="sc-txt">只练未练过</span>' +
+        '<em>' + (unseen === 0 ? '已全部练过' : '未练 ' + unseen) + '</em>' +
+      '</button>' +
+    '</div>';
   };
   const groupHtml = function(cls, bs){
     if(!bs.length) return '';
@@ -1361,19 +1416,26 @@ function renderHome(){
   const chapterCard = function(c, idx){
     const single = c.questions.filter(function(q){ return q.type === 'single'; }).length;
     const multi = c.questions.length - single;
-    const sel = ui.selected.has(c.id);
+    const unseenScope = scopeOfBank(c.bank) === 'unseen';
+    const eligible = eligibleCountForChapter(c, stats);
+    const blocked = eligible === 0;
+    const sel = ui.selected.has(c.id) && !blocked;
     const p = chapterProgress(c, stats);
     let progHtml = '';
     if(p.seen){
       progHtml = '<span class="ch-prog"><span class="bar"><i style="width:' + Math.round(p.seen / c.questions.length * 100) + '%"></i></span>' +
         '已练 ' + p.seen + '/' + c.questions.length + (p.acc != null ? ' · 正确率 ' + p.acc + '%' : '') + '</span>';
     }
-    return '<button type="button" class="chapter-card' + (sel ? ' selected' : '') + '" data-action="toggle-ch" data-ch="' + c.id + '" aria-pressed="' + sel + '">' +
+    const metaHtml = unseenScope
+      ? (blocked ? '共 ' + c.questions.length + ' 题' : '未练 ' + eligible + ' 题 · 共 ' + c.questions.length + ' 题')
+      : (single + ' 单选 · ' + multi + ' 多选 · 共 ' + c.questions.length + ' 题');
+    return '<button type="button" class="chapter-card' + (sel ? ' selected' : '') + '" data-action="toggle-ch" data-ch="' + c.id + '" aria-pressed="' + sel + '"' + (blocked ? ' disabled' : '') + '>' +
       '<span class="ch-num">' + String(idx + 1).padStart(2, '0') + '</span>' +
       '<span class="ch-body">' +
         '<span class="ch-label">' + esc(c.label) + '</span>' +
         '<span class="ch-name">' + esc(c.name) + '</span>' +
-        '<span class="ch-meta">' + single + ' 单选 · ' + multi + ' 多选 · 共 ' + c.questions.length + ' 题</span>' +
+        '<span class="ch-meta">' + metaHtml + '</span>' +
+        (blocked && unseenScope ? '<span class="ch-empty-tag">已全部练过</span>' : '') +
         progHtml +
       '</span>' +
       '<span class="chk" aria-hidden="true">✓</span>' +
@@ -1461,21 +1523,21 @@ function renderHome(){
         '</button>' +
       '</div>' +
     '</section>' +
-    (curBookBanks.length > 1 ? '<section class="bank-sec" aria-label="选择题库">' +
+    '<section class="bank-sec" aria-label="选择题库">' +
       '<div class="sec-head">' +
-        '<div><h2>选择题库 <span class="sec-sub">' + esc(curBook.name) + ' · 两个题库</span></h2><p>原题库和 PPT 题库同属毛概：可单选一个题库，也可以用下方「跨题库选题」自由组合</p></div>' +
+        '<div><h2>选择题库 <span class="sec-sub">' + esc(curBook.name) + (curBookBanks.length > 1 ? ' · 两个题库' : ' · 唯一题库') + '</span></h2><p>' + (curBookBanks.length > 1 ? '原题库和 PPT 题库同属毛概；每个题库都可勾选「只练未练过」，也可用下方「跨题库选题」自由组合' : '习概唯一题库；可勾选「只练未练过」，只刷还没做过的题目') + '</p></div>' +
       '</div>' +
       '<div class="bank-groups">' + bankGroupsHtml + '</div>' +
-      '<button type="button" class="cross-bank' + (isAll ? ' selected' : '') + '" data-action="set-bank" data-bank="all" aria-pressed="' + isAll + '">' +
+      (curBookBanks.length > 1 ? '<button type="button" class="cross-bank' + (isAll ? ' selected' : '') + '" data-action="set-bank" data-bank="all" aria-pressed="' + isAll + '">' +
         '<span class="cross-ico" aria-hidden="true">⇄</span>' +
-        '<span class="cross-txt"><b>跨题库选题</b><small>同时勾选原题库和 PPT 题库的章节，合成一张卷练习</small></span>' +
+        '<span class="cross-txt"><b>跨题库选题</b><small>同时勾选原题库和 PPT 题库的章节，合成一张卷练习（各题库的「只练未练过」设置分别生效）</small></span>' +
         '<span class="cross-state">' + (isAll ? '当前模式' : '进入') + '</span>' +
-      '</button>' +
-    '</section>' : '') +
+      '</button>' : '') +
+    '</section>' +
     '<main class="home-grid" id="main-content">' +
       '<section class="chapters-sec">' +
         '<div class="sec-head">' +
-          '<div><h2>选择章节 <span class="sec-sub">' + (isAll ? '毛概 · 跨题库 · 可多选' : esc(curBank.name) + ' · 可多选') + '</span></h2><p>' + (isAll ? '可同时勾选原题库与 PPT 题库的章节，合并成一张卷练习' : (ui.book === 'xigai' ? '习概题库（来源：毛概习题.pptx 习概部分）· 每个专题即一张卷，勾选多个专题自动合并联考' : '每章即一张卷，勾选多章自动合并联考')) + '</p></div>' +
+          '<div><h2>选择章节 <span class="sec-sub">' + (isAll ? '毛概 · 跨题库 · 可多选' : esc(curBank.name) + ' · 可多选') + '</span></h2><p>' + (isAll ? '可同时勾选原题库与 PPT 题库的章节，合并成一张卷练习' : (ui.book === 'xigai' ? '每个专题即一张卷，勾选多个专题自动合并联考' : '每章即一张卷，勾选多章自动合并联考')) + '</p></div>' +
           '<div class="sec-actions"><button type="button" class="link-btn" data-action="select-all">全选</button><span>·</span><button type="button" class="link-btn" data-action="clear-all">清空</button></div>' +
         '</div>' +
         chapterBlocksHtml +
@@ -1538,8 +1600,9 @@ function updateStartBar(){
   } else {
     const n = effectiveLimit(qCount);
     const limited = n < qCount;
-    countEl.textContent = '已选 ' + chCount + ' 章 · 共 ' + qCount + ' 题' + (limited ? ' · 抽 ' + n + ' 题' : '');
-    subEl.textContent = (limited ? '从 ' + qCount + ' 题中随机抽 ' + n + ' 题 · ' : '') + '即时判分 · ' + typeLabel() + (ui.shufQ ? ' · 打乱题目' : '') + (ui.shufO ? ' · 打乱选项' : '');
+    const anyUnseen = CHAPTERS.some(function(c){ return ui.selected.has(c.id) && scopeOfBank(c.bank) === 'unseen'; });
+    countEl.textContent = '已选 ' + chCount + ' 章 · ' + (anyUnseen ? '未练 ' : '共 ') + qCount + ' 题' + (limited ? ' · 抽 ' + n + ' 题' : '');
+    subEl.textContent = (anyUnseen ? '只练未练过 · ' : '') + (limited ? '从 ' + qCount + ' 题中随机抽 ' + n + ' 题 · ' : '') + '即时判分 · ' + typeLabel() + (ui.shufQ ? ' · 打乱题目' : '') + (ui.shufO ? ' · 打乱选项' : '');
     btn.disabled = qCount === 0;
     btn.textContent = '开始答题（' + n + ' 题）→';
   }
@@ -1585,11 +1648,12 @@ function beginSession(s){
   startTimer();
 }
 function startFromHome(){
+  const stats = loadStats();
   const pool = [];
   CHAPTERS.forEach(function(c){
     if(ui.bank !== 'all' && c.bank !== ui.bank) return;
     if(!ui.selected.has(c.id)) return;
-    c.questions.forEach(function(q){ if(ui.typeFilter === 'all' || q.type === ui.typeFilter) pool.push(q); });
+    c.questions.forEach(function(q){ if(questionFits(q, c, stats)) pool.push(q); });
   });
   if(!pool.length) return;
   let raw = pool;
@@ -1602,6 +1666,7 @@ function startFromHome(){
     raw = pool.filter(function(_, i){ return keep.has(i); });
   }
   const curBank = BANK_BY_ID.get(ui.bank);
+  const anyUnseen = CHAPTERS.some(function(c){ return ui.selected.has(c.id) && scopeOfBank(c.bank) === 'unseen'; });
   let title;
   if(ui.bank === 'all'){
     const chs = CHAPTERS.filter(function(c){ return ui.selected.has(c.id); });
@@ -1621,6 +1686,7 @@ function startFromHome(){
     const labels = ids.map(function(id){ return CH_BY_ID.get(id).label; });
     title = prefix + (labels.length <= 3 ? '多章联考 · ' + labels.join('、') : '多章联考 · ' + labels.length + ' 章');
   }
+  if(anyUnseen) title += ' · 仅未练';
   if(limited) title += ' · 抽' + raw.length + '题';
   beginSession(makeSession(raw, {shufQ: ui.shufQ, shufO: ui.shufO}, title));
 }
@@ -3587,6 +3653,20 @@ document.addEventListener('click', function(e){
     window.scrollTo(0, y);
     return;
   }
+  if(a === 'toggle-bank-scope'){
+    const bid = el.dataset.bank;
+    if(!BANK_BY_ID.has(bid)) return;
+    ui.scope[bid] = scopeOfBank(bid) === 'unseen' ? 'all' : 'unseen';
+    saveHomePref();
+    const stats = loadStats();
+    bankChapters(bid).forEach(function(c){
+      if(ui.selected.has(c.id) && eligibleCountForChapter(c, stats) === 0) ui.selected.delete(c.id);
+    });
+    const y = window.scrollY || 0;
+    renderHome();
+    window.scrollTo(0, y);
+    return;
+  }
   if(a === 'set-qlimit'){
     const val = Number(el.dataset.val);
     ui.qLimit = (val >= 1 && val <= 999) ? Math.floor(val) : 0;
@@ -3598,7 +3678,8 @@ document.addEventListener('click', function(e){
     return;
   }
   if(a === 'select-all'){
-    bankChapters(ui.bank).forEach(function(c){ ui.selected.add(c.id); });
+    const stats = loadStats();
+    bankChapters(ui.bank).forEach(function(c){ if(eligibleCountForChapter(c, stats) > 0) ui.selected.add(c.id); });
     syncChapterCards(); updateStartBar(); return;
   }
   if(a === 'clear-all'){
@@ -3607,8 +3688,15 @@ document.addEventListener('click', function(e){
   }
   if(a === 'set-type'){
     ui.typeFilter = el.dataset.val;
-    $$('[data-action="set-type"]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.val === ui.typeFilter)); });
-    updateStartBar(); return;
+    const stats = loadStats();
+    Array.from(ui.selected).forEach(function(id){
+      const c = CH_BY_ID.get(id);
+      if(c && eligibleCountForChapter(c, stats) === 0) ui.selected.delete(id);
+    });
+    const y = window.scrollY || 0;
+    renderHome();
+    window.scrollTo(0, y);
+    return;
   }
   if(a === 'toggle-shufq'){
     ui.shufQ = !ui.shufQ;
