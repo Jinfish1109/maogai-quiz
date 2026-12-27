@@ -337,6 +337,8 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .hist-chip.book-chip{font-family:var(--serif);font-size:13.5px;padding:6px 14px}
 .hist-chip.book-chip.active{background:var(--red);border-color:var(--red)}
 .hist-chip.book-chip[data-book="xigai"].active{background:var(--green);border-color:var(--green)}
+.rank-filter-row{margin:2px 0 14px}
+.rank-filter-row .hist-chip:disabled{opacity:.45}
 .sort-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 2px 12px}
 .sort-label{font-size:12px;font-weight:700;color:var(--ink-3);letter-spacing:.04em}
 .sort-row .sort-seg{width:auto}
@@ -873,7 +875,7 @@ const QUIZ = {"title":"毛泽东思想和中国特色社会主义理论体系概
 <script>
 (function(){
 'use strict';
-const APP_BUILD_ID = '20261228000140';
+const APP_BUILD_ID = '20261228000526';
 
 /* ================= helpers ================= */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -3233,7 +3235,7 @@ const SUPA_REST_BASE = 'https://ycapzkngmfofuyoelyvm.supabase.co/rest/v1';
 const K_CLOUD_UID = 'mg_uid_v1';
 const K_CLOUD_PENDING = 'mg_cloud_pending_v1';
 let cloudFlushBusy = false;
-let rankState = {loading: true, error: '', rows: null, sort: 'users'};
+let rankState = {loading: true, error: '', rows: null, sort: 'users', book: ''};
 
 function cloudHeaders(){
   return {
@@ -3328,7 +3330,7 @@ function paintRanking(){
     '<div class="hist-top">' +
       '<div class="hist-bar">' +
         '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
-        '<div><h1 class="hist-title">错题排行</h1><p class="hist-sub">全站用户错题汇总 · 匿名统计，不收集个人信息</p></div>' +
+        '<div><h1 class="hist-title">错题排行</h1><p class="hist-sub">全站用户错题汇总 · 毛概 / 习概分开排行 · 匿名统计，不收集个人信息</p></div>' +
         '<button type="button" class="btn btn-ghost btn-sm rank-refresh" data-action="rank-refresh">刷新</button>' +
       '</div>' +
       '<div id="rank-body">' + rankingBodyHtml() + '</div>' +
@@ -3360,7 +3362,9 @@ function loadRankingData(){
     }).then(function(data){
       const arr = Array.isArray(data) ? data : [];
       rankState.rows = arr.filter(function(x){ return x && BY_ID.has(x.qid); }).map(function(x){
-        return {q: BY_ID.get(x.qid), users: Math.max(0, Number(x.wrong_users) || 0), times: Math.max(0, Number(x.wrong_times) || 0)};
+        const q = BY_ID.get(x.qid);
+        const g = canonOfQ(q);
+        return {q: q, subject: g ? g.subject : 'maogai', users: Math.max(0, Number(x.wrong_users) || 0), times: Math.max(0, Number(x.wrong_times) || 0)};
       });
       rankState.loading = false;
       rankState.error = '';
@@ -3379,18 +3383,25 @@ function rankingBodyHtml(){
   if(!rows.length){
     return '<div class="empty-ok"><div class="eo-ico">榜</div><h3>还没有排行数据</h3><p>大家还没留下错题记录，快去做题抢占第一。</p><div class="hist-empty-actions"><button type="button" class="btn btn-primary" data-action="home">去选章节做题</button></div></div>';
   }
-  const sumUsers = rows.reduce(function(a, x){ return a + x.users; }, 0);
-  const sumTimes = rows.reduce(function(a, x){ return a + x.times; }, 0);
+  const bookFilter = rankState.book || '';
+  const bookChips = '<div class="chip-row rank-filter-row"><span class="chip-row-label">课本</span>' +
+    '<button type="button" class="hist-chip book-chip' + (!bookFilter ? ' active' : '') + '" data-action="rank-book" data-book="">全部 <b>' + rows.length + '</b></button>' +
+    BOOK_GROUPS.map(function(bk){
+      const n = rows.filter(function(x){ return x.subject === bk.id; }).length;
+      return '<button type="button" class="hist-chip book-chip' + (bookFilter === bk.id ? ' active' : '') + '" data-action="rank-book" data-book="' + bk.id + '"' + (n ? '' : ' disabled') + '>' + esc(bk.name) + ' <b>' + n + '</b></button>';
+    }).join('') +
+  '</div>';
+  const scopedRows = bookFilter ? rows.filter(function(x){ return x.subject === bookFilter; }) : rows;
+  const sumUsers = scopedRows.reduce(function(a, x){ return a + x.users; }, 0);
+  const sumTimes = scopedRows.reduce(function(a, x){ return a + x.times; }, 0);
   const byTimes = rankState.sort === 'times';
-  const sorted = rows.slice().sort(function(a, b){
+  const metric = function(x){ return byTimes ? x.times : x.users; };
+  const limit = 100;
+  const cmp = function(a, b){
     return byTimes ? (b.times - a.times || b.users - a.users || a.q.qid.localeCompare(b.q.qid))
                    : (b.users - a.users || b.times - a.times || a.q.qid.localeCompare(b.q.qid));
-  });
-  const metric = function(x){ return byTimes ? x.times : x.users; };
-  const maxVal = Math.max.apply(null, sorted.map(metric)) || 1;
-  const limit = 100;
-  const shown = sorted.slice(0, limit);
-  const items = shown.map(function(x, idx){
+  };
+  const buildItem = function(x, idx, maxVal){
     const q = x.q;
     const pct = Math.max(4, Math.round(metric(x) / maxVal * 100));
     const opts = q.options.map(function(o){
@@ -3413,10 +3424,24 @@ function rankingBodyHtml(){
         explainHtml(q) +
       '</div>' +
     '</details>';
+  };
+  let overflowNote = '';
+  const groupsHtml = BOOK_GROUPS.filter(function(bk){ return !bookFilter || bookFilter === bk.id; }).map(function(bk){
+    const gRows = scopedRows.filter(function(x){ return x.subject === bk.id; });
+    if(!gRows.length) return '';
+    const sorted = gRows.slice().sort(cmp);
+    const maxVal = Math.max.apply(null, sorted.map(metric)) || 1;
+    const shown = sorted.slice(0, limit);
+    const items = shown.map(function(x, idx){ return buildItem(x, idx, maxVal); }).join('');
+    if(sorted.length > limit) overflowNote += (overflowNote ? ' ' : '') + bk.name + '仅显示前 ' + limit + ' 题（共 ' + sorted.length + ' 题上榜）。';
+    return '<section class="wb-book ' + bk.id + '">' +
+      '<div class="wb-book-head">' + esc(bk.name) + '<small>' + gRows.length + ' 题上榜 · 单独排行</small></div>' +
+      '<div class="rev-list">' + items + '</div>' +
+    '</section>';
   }).join('');
   return '<div class="hist-summary">' +
       '<div class="hist-stats">' +
-        '<div><b>' + rows.length + '</b><span>上榜题目</span></div>' +
+        '<div><b>' + scopedRows.length + '</b><span>上榜题目</span></div>' +
         '<div><b>' + sumUsers + '</b><span>累计做错人次</span></div>' +
         '<div><b>' + sumTimes + '</b><span>累计答错次数</span></div>' +
       '</div>' +
@@ -3425,9 +3450,10 @@ function rankingBodyHtml(){
       '<button type="button" data-action="rank-sort" data-val="users" aria-pressed="' + (!byTimes) + '">做错人数多→少</button>' +
       '<button type="button" data-action="rank-sort" data-val="times" aria-pressed="' + byTimes + '">答错次数多→少</button>' +
     '</div></div>' +
-    '<div class="rev-list">' + items + '</div>' +
-    (sorted.length > limit ? '<p class="wb-note">仅显示前 ' + limit + ' 题（共 ' + sorted.length + ' 题上榜）。</p>' : '') +
-    '<p class="wb-note">只统计实际选择作答后答错的题目，未作答不计入；同一设备同一题重复答错只计 1 个做错人数，错误次数照常累计。</p>';
+    bookChips +
+    '<div class="wb-books">' + groupsHtml + '</div>' +
+    (overflowNote ? '<p class="wb-note">' + overflowNote + '</p>' : '') +
+    '<p class="wb-note">只统计实际选择作答后答错的题目，未作答不计入；同一设备同一题重复答错只计 1 个做错人数，错误次数照常累计。毛概与习概各自排行，名次与进度条只在同一本书内比较。</p>';
 }
 
 /* ================= data migration ================= */
@@ -3867,6 +3893,16 @@ document.addEventListener('click', function(e){
     const val = el.dataset.val === 'times' ? 'times' : 'users';
     if(rankState.sort !== val){
       rankState.sort = val;
+      const y = window.scrollY || 0;
+      updateRankingBody();
+      window.scrollTo(0, y);
+    }
+    return;
+  }
+  if(a === 'rank-book'){
+    const bk = el.dataset.book || '';
+    if(rankState.book !== bk){
+      rankState.book = bk;
       const y = window.scrollY || 0;
       updateRankingBody();
       window.scrollTo(0, y);
