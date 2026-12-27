@@ -444,6 +444,27 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .browse-type-seg{display:inline-flex;background:#e9e0d1;border-radius:99px;padding:2px;flex:none;margin-left:auto}
 .browse-type-seg button{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
 .browse-type-seg button[aria-pressed="true"]{background:var(--paper-3);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.browse-filter-rows{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.browse-row{display:flex;align-items:center;gap:8px;min-width:0}
+.browse-row-label{font-size:11.5px;font-weight:700;color:var(--ink-3);letter-spacing:.06em;flex:none;min-width:28px}
+.browse-book-seg{display:inline-flex;gap:6px;flex:none}
+.browse-book-seg .hist-chip{padding:5px 12px;font-size:12.5px}
+.browse-scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px;min-width:0;flex:1}
+.browse-scroll::-webkit-scrollbar{display:none}
+.browse-scroll .hist-chip{padding:5px 10px;font-size:12px;flex:none}
+.browse-scroll .hist-chip:disabled{opacity:.45}
+.browse-row .browse-type-seg{margin-left:auto}
+.browse-chapter-group + .browse-chapter-group{margin-top:20px}
+.browse-chapter-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;list-style:none;padding:6px 2px 9px;user-select:none}
+.browse-chapter-head::-webkit-details-marker{display:none}
+.bc-caret{font-size:12px;color:var(--ink-3);transition:transform .15s;flex:none}
+.browse-chapter-group[open] .bc-caret{transform:rotate(90deg)}
+.bc-dot{width:8px;height:8px;border-radius:50%;background:var(--red);flex:none}
+.browse-chapter-group.xigai .bc-dot{background:var(--green)}
+.bc-title{font-family:var(--serif);font-size:16.5px;font-weight:700;color:var(--ink);letter-spacing:.01em}
+.bc-count{font-size:11.5px;font-weight:700;color:var(--red-deep);background:var(--red-soft);border:1px solid #e9c6c2;border-radius:99px;padding:1px 9px;white-space:nowrap}
+.browse-chapter-group.xigai .bc-count{color:#154f3a;background:var(--green-soft);border-color:var(--green-line)}
+.bc-src{margin-left:auto;font-size:11px;font-weight:600;color:var(--ink-3);white-space:nowrap}
 .browse-main{max-width:920px;margin:0 auto;padding:16px 20px 50px}
 .browse-count{font-size:12px;color:var(--ink-3);margin-bottom:10px}
 .browse-list{display:flex;flex-direction:column;gap:10px}
@@ -477,6 +498,13 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
   .browse-head{padding:9px 12px 7px}
   .browse-title{font-size:16.5px}
   .browse-sub{display:none}
+  .browse-filter-rows{gap:5px}
+  .browse-row{flex-wrap:wrap;gap:6px}
+  .browse-row-label{min-width:24px;font-size:11px}
+  .browse-book-seg .hist-chip{padding:5px 10px;font-size:12px}
+  .browse-row .browse-type-seg{margin-left:0}
+  .bc-title{font-size:15px}
+  .bc-src{margin-left:0;flex-basis:100%;padding-left:28px}
   .browse-main{padding:12px 12px 40px}
   .browse-item{padding:12px 12px}
   .browse-stem{font-size:14.5px}
@@ -875,7 +903,7 @@ const QUIZ = {"title":"毛泽东思想和中国特色社会主义理论体系概
 <script>
 (function(){
 'use strict';
-const APP_BUILD_ID = '20261228000526';
+const APP_BUILD_ID = '20261228001141';
 
 /* ================= helpers ================= */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -1314,7 +1342,8 @@ const ui = {
   histCanon: '',
   favChapter: 0,
   editNoteId: null,
-  browseChapter: 0,
+  browseBook: 'maogai',
+  browseCanon: '',
   browseType: 'all',
   browseShowAll: false,
   browseOverride: {}
@@ -3055,57 +3084,102 @@ function isBrowseAnswerShown(qid){
 function renderBrowse(){
   clearInterval(timerId); timerId = null; session = null;
   document.title = '题目阅览 · 毛概刷题';
-  if(ui.browseChapter && !CH_BY_ID.has(ui.browseChapter)) ui.browseChapter = 0;
+  if(!BOOK_BY_ID.has(ui.browseBook)) ui.browseBook = 'maogai';
+  if(ui.browseCanon){
+    const cg = CANON_BY_KEY.get(ui.browseCanon);
+    if(!cg || cg.subject !== ui.browseBook) ui.browseCanon = '';
+  }
+  const curBook = BOOK_BY_ID.get(ui.browseBook);
   const typeOk = function(q){ return ui.browseType === 'all' || q.type === ui.browseType; };
-  const list = ALL.filter(function(q){
-    return (!ui.browseChapter || q.chapter === ui.browseChapter) && typeOk(q);
+  const bookGroups = CANON_CHAPTERS.filter(function(g){ return g.subject === ui.browseBook; });
+  const qsOfCanon = function(g){
+    return ALL.filter(function(q){ const cg = canonOfQ(q); return cg && cg.key === g.key && typeOk(q); });
+  };
+  const bookCounts = {};
+  BOOK_GROUPS.forEach(function(bk){
+    bookCounts[bk.id] = ALL.filter(function(q){ const g = canonOfQ(q); return g && g.subject === bk.id && typeOk(q); }).length;
   });
-  const chapterChips = '<button type="button" class="hist-chip' + (ui.browseChapter === 0 ? ' active' : '') + '" data-action="browse-filter-ch" data-ch="0">全部 <b>' + ALL.filter(typeOk).length + '</b></button>' +
-    CHAPTERS.map(function(c){
-      const n = c.questions.filter(typeOk).length;
-      return '<button type="button" class="hist-chip' + (ui.browseChapter === c.id ? ' active' : '') + '" data-action="browse-filter-ch" data-ch="' + c.id + '">' + esc(c.shortTag || c.label) + ' <b>' + n + '</b></button>';
+  const bookRow = '<div class="browse-row"><span class="browse-row-label">课本</span>' +
+    '<div class="browse-book-seg" role="tablist" aria-label="课本选择">' +
+      BOOK_GROUPS.map(function(bk){
+        const on = ui.browseBook === bk.id;
+        return '<button type="button" class="hist-chip book-chip browse-book-btn' + (on ? ' active' : '') + '" role="tab" aria-selected="' + on + '" data-action="browse-book" data-book="' + bk.id + '">' + esc(bk.name) + ' <b>' + bookCounts[bk.id] + '</b></button>';
+      }).join('') +
+    '</div>' +
+    '<div class="browse-type-seg" role="group" aria-label="题型筛选">' +
+      '<button type="button" data-action="browse-filter-type" data-val="all" aria-pressed="' + (ui.browseType === 'all') + '">全部</button>' +
+      '<button type="button" data-action="browse-filter-type" data-val="single" aria-pressed="' + (ui.browseType === 'single') + '">单选</button>' +
+      '<button type="button" data-action="browse-filter-type" data-val="multi" aria-pressed="' + (ui.browseType === 'multi') + '">多选</button>' +
+    '</div></div>';
+  const bookTotal = bookCounts[ui.browseBook] || 0;
+  const chapterRow = '<div class="browse-row"><span class="browse-row-label">章节</span><div class="browse-scroll">' +
+    '<button type="button" class="hist-chip' + (!ui.browseCanon ? ' active' : '') + '" data-action="browse-filter-canon" data-key="">全部章节 <b>' + bookTotal + '</b></button>' +
+    bookGroups.map(function(g){
+      const n = qsOfCanon(g).length;
+      return '<button type="button" class="hist-chip' + (ui.browseCanon === g.key ? ' active' : '') + '" data-action="browse-filter-canon" data-key="' + esc(g.key) + '" title="' + esc(canonLabel(g)) + '"' + (n ? '' : ' disabled') + '>' + esc(g.label) + ' <b>' + n + '</b></button>';
+    }).join('') +
+  '</div></div>';
+
+  const groups = bookGroups.filter(function(g){ return !ui.browseCanon || g.key === ui.browseCanon; });
+  let totalShown = 0;
+  let groupsHtml = '';
+  groups.forEach(function(g){
+    const qs = qsOfCanon(g);
+    if(!qs.length) return;
+    totalShown += qs.length;
+    const byBank = g.ids.map(function(id){
+      const c = CH_BY_ID.get(id);
+      return {name: c ? c.bankName : '', n: c ? c.questions.filter(typeOk).length : 0};
+    }).filter(function(x){ return x.n > 0; });
+    const srcNote = g.ids.length > 1 ? byBank.map(function(x){ return esc(x.name) + ' ' + x.n + ' 题'; }).join(' · ') : '';
+    const cards = qs.map(function(q){
+      const shown = isBrowseAnswerShown(q.qid);
+      const opts = q.options.map(function(o){
+        const isAns = q.answer.indexOf(o.key) !== -1;
+        return '<div class="browse-opt' + (isAns ? ' is-correct' : '') + '" data-key="' + o.key + '">' +
+          '<span class="bo-key">' + o.key + '</span><span class="bo-text">' + esc(o.text) + '</span></div>';
+      }).join('');
+      return '<article class="browse-item' + (shown ? ' show-ans' : '') + '" data-qid="' + esc(q.qid) + '">' +
+        '<div class="browse-item-head">' +
+          '<span class="browse-type ' + q.type + '">' + (q.type === 'single' ? '单' : '多') + '</span>' +
+          '<span class="browse-meta">' + (q.type === 'single' ? '单选' : '多选') + '第 ' + q.num + ' 题 · ' + esc(q.bankName || '') + '</span>' +
+          sourcePill(q) +
+          '<button type="button" class="btn btn-ghost btn-sm browse-toggle" data-action="browse-toggle-one" data-qid="' + esc(q.qid) + '" aria-expanded="' + (shown ? 'true' : 'false') + '">' + (shown ? '隐藏答案' : '显示答案') + '</button>' +
+        '</div>' +
+        '<div class="browse-stem">' + stemHtml(q.stem) + '</div>' +
+        '<div class="browse-opts">' + opts + '</div>' +
+        '<div class="browse-ans' + (shown ? '' : ' hidden') + '">' +
+          '<div class="ba-line"><span class="ba-tag">答案</span><span>' + q.answer.join('、') + '</span></div>' +
+          (q.explain ? '<div class="ba-exp"><span class="explain-tag">解析</span>' + esc(q.explain) + '</div>' : '') +
+        '</div>' +
+      '</article>';
     }).join('');
-  const cards = list.map(function(q){
-    const shown = isBrowseAnswerShown(q.qid);
-    const opts = q.options.map(function(o){
-      const isAns = q.answer.indexOf(o.key) !== -1;
-      return '<div class="browse-opt' + (isAns ? ' is-correct' : '') + '" data-key="' + o.key + '">' +
-        '<span class="bo-key">' + o.key + '</span><span class="bo-text">' + esc(o.text) + '</span></div>';
-    }).join('');
-    return '<article class="browse-item' + (shown ? ' show-ans' : '') + '" data-qid="' + esc(q.qid) + '">' +
-      '<div class="browse-item-head">' +
-        '<span class="browse-type ' + q.type + '">' + (q.type === 'single' ? '单' : '多') + '</span>' +
-        '<span class="browse-meta">' + esc(q.chapterLabel) + ' · ' + (q.type === 'single' ? '单选' : '多选') + '第 ' + q.num + ' 题</span>' +
-        sourcePill(q) +
-        '<button type="button" class="btn btn-ghost btn-sm browse-toggle" data-action="browse-toggle-one" data-qid="' + esc(q.qid) + '" aria-expanded="' + (shown ? 'true' : 'false') + '">' + (shown ? '隐藏答案' : '显示答案') + '</button>' +
-      '</div>' +
-      '<div class="browse-stem">' + stemHtml(q.stem) + '</div>' +
-      '<div class="browse-opts">' + opts + '</div>' +
-      '<div class="browse-ans' + (shown ? '' : ' hidden') + '">' +
-        '<div class="ba-line"><span class="ba-tag">答案</span><span>' + q.answer.join('、') + '</span></div>' +
-        (q.explain ? '<div class="ba-exp"><span class="explain-tag">解析</span>' + esc(q.explain) + '</div>' : '') +
-      '</div>' +
-    '</article>';
-  }).join('');
+    groupsHtml += '<details class="browse-chapter-group ' + esc(g.subject) + '" open>' +
+      '<summary class="browse-chapter-head">' +
+        '<span class="bc-caret" aria-hidden="true">▸</span>' +
+        '<span class="bc-dot" aria-hidden="true"></span>' +
+        '<span class="bc-title">' + esc(g.label) + ' ' + esc(g.name) + '</span>' +
+        '<span class="bc-count">' + qs.length + ' 题</span>' +
+        (srcNote ? '<span class="bc-src">' + srcNote + '</span>' : '') +
+      '</summary>' +
+      '<div class="browse-list">' + cards + '</div>' +
+    '</details>';
+  });
+  const emptyHtml = '<div class="empty-ok"><div class="eo-ico">0</div><h3>没有符合条件的题目</h3><p>换一个课本、章节或题型筛选试试。</p></div>';
+  const scopeText = esc(curBook.name) + ' · ' + (ui.browseCanon ? esc(canonLabel(CANON_BY_KEY.get(ui.browseCanon))) : '全部章节');
   app.innerHTML =
   '<div class="page">' +
     '<div class="browse-head"><div class="browse-inner">' +
       '<div class="browse-top">' +
         '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
-        '<div><h1 class="browse-title">题目阅览</h1><p class="browse-sub">批量翻阅全部题目 · 可一键显示/隐藏答案，也可单题查看</p></div>' +
+        '<div><h1 class="browse-title">题目阅览</h1><p class="browse-sub">按课本 → 章节逐级翻阅 · 可一键显示/隐藏答案，也可单题查看</p></div>' +
         '<button type="button" class="browse-switch" role="switch" aria-checked="' + (ui.browseShowAll ? 'true' : 'false') + '" data-action="browse-toggle-all"><span>显示全部答案</span><span class="switch" aria-hidden="true"></span></button>' +
       '</div>' +
-      '<div class="browse-filters">' + chapterChips +
-        '<div class="browse-type-seg" role="group" aria-label="题型筛选">' +
-          '<button type="button" data-action="browse-filter-type" data-val="all" aria-pressed="' + (ui.browseType === 'all') + '">全部</button>' +
-          '<button type="button" data-action="browse-filter-type" data-val="single" aria-pressed="' + (ui.browseType === 'single') + '">单选</button>' +
-          '<button type="button" data-action="browse-filter-type" data-val="multi" aria-pressed="' + (ui.browseType === 'multi') + '">多选</button>' +
-        '</div>' +
-      '</div>' +
+      '<div class="browse-filter-rows">' + bookRow + chapterRow + '</div>' +
     '</div></div>' +
     '<div class="browse-main">' +
-      '<div class="browse-count">当前显示 ' + list.length + ' 题' + (ui.browseChapter ? ' · ' + esc(CH_BY_ID.get(ui.browseChapter).label) : ' · 全部章节') + (ui.browseType !== 'all' ? ' · ' + (ui.browseType === 'single' ? '仅单选题' : '仅多选题') : '') + '</div>' +
-      '<div class="browse-list">' + (cards || '<div class="empty-ok"><div class="eo-ico">0</div><h3>没有符合条件的题目</h3><p>换一个章节或题型筛选试试。</p></div>') + '</div>' +
+      '<div class="browse-count">当前显示 ' + totalShown + ' 题 · ' + scopeText + (ui.browseType !== 'all' ? ' · ' + (ui.browseType === 'single' ? '仅单选题' : '仅多选题') : '') + '</div>' +
+      (groupsHtml || emptyHtml) +
     '</div>' +
   '</div>';
   window.scrollTo(0, 0);
@@ -3991,11 +4065,16 @@ document.addEventListener('click', function(e){
     return;
   }
   if(a === 'open-browse'){
-    ui.browseChapter = 0; ui.browseType = 'all'; ui.browseShowAll = false; ui.browseOverride = {};
+    ui.browseBook = 'maogai'; ui.browseCanon = ''; ui.browseType = 'all'; ui.browseShowAll = false; ui.browseOverride = {};
     renderBrowse();
     return;
   }
-  if(a === 'browse-filter-ch'){ ui.browseChapter = Number(el.dataset.ch || 0); renderBrowse(); return; }
+  if(a === 'browse-book'){
+    const bk = el.dataset.book || 'maogai';
+    if(BOOK_BY_ID.has(bk) && ui.browseBook !== bk){ ui.browseBook = bk; ui.browseCanon = ''; renderBrowse(); }
+    return;
+  }
+  if(a === 'browse-filter-canon'){ ui.browseCanon = el.dataset.key || ''; renderBrowse(); return; }
   if(a === 'browse-filter-type'){ ui.browseType = el.dataset.val || 'all'; renderBrowse(); return; }
   if(a === 'browse-toggle-all'){ setBrowseAll(!ui.browseShowAll); return; }
   if(a === 'browse-toggle-one'){ toggleBrowseOne(el.dataset.qid, el); return; }
