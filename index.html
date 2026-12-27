@@ -135,6 +135,9 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .wrong-entry.export-entry:hover:not(:disabled){border-color:#c5a88f}
 .wrong-entry.migrate-entry .we-ico{background:#e3eef4;color:#2f607c;font-size:14px}
 .wrong-entry.migrate-entry:hover:not(:disabled){border-color:#9db8cc}
+.wrong-entry.rank-entry .we-ico{background:#f6e7c8;color:#8a5a12;font-size:13px}
+.wrong-entry.rank-entry:hover:not(:disabled){border-color:#c9a34d}
+.tools-grid .migrate-entry{grid-column:1/-1}
 .we-txt{display:flex;flex-direction:column;line-height:1.35;flex:1;min-width:0}
 .we-txt b{font-size:13.5px;line-height:1.3}
 .we-txt small{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -251,6 +254,21 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
 .wb-meta b{color:var(--bad);font-weight:700}
 .wb-item .btn{flex:none;min-width:104px;justify-content:center}
 .wb-note{margin:12px 2px 0;font-size:12px;color:var(--ink-3);line-height:1.7}
+/* ---------- ranking page ---------- */
+.rank-refresh{margin-left:auto;flex:none}
+.rank-no{flex:none;width:34px;height:34px;border-radius:10px;background:var(--paper);border:1px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:15px;color:var(--ink-2)}
+.rank-no.top1{background:linear-gradient(160deg,#f8e7bd,#eecf86);border-color:#d9b25c;color:#7a4b00}
+.rank-no.top2{background:#e8e9ec;border-color:#c6c9ce;color:#4d535b}
+.rank-no.top3{background:#f4dfcd;border-color:#dbb693;color:#7c4a23}
+.rank-nums{flex:none;display:flex;gap:14px;text-align:right}
+.rank-nums b{display:block;font-family:var(--serif);font-size:18px;line-height:1.15;color:var(--red);font-variant-numeric:tabular-nums}
+.rank-nums span:last-child b{color:var(--ink-2)}
+.rank-nums small{font-size:10.5px;color:var(--ink-3);white-space:nowrap}
+.rank-bar{height:5px;border-radius:99px;background:var(--line-2);overflow:hidden;margin-top:3px}
+.rank-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--red))}
+.rank-item .rev-body{padding-left:15px}
+.rank-item .rev-answer-line{padding-bottom:2px}
+.rank-item .explain{margin-top:10px}
 .star-btn{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border-radius:99px;border:1.5px solid var(--line);background:var(--paper-3);color:var(--ink-2);font-size:12px;font-weight:700;transition:background-color .15s,border-color .15s,color .15s;flex:none}
 .star-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;flex:none}
 .star-btn:hover{border-color:#c9a34d;color:#8a6216;background:#fffdf5}
@@ -674,6 +692,10 @@ kbd{font-family:var(--sans);font-size:11px;font-weight:700;background:var(--pape
   .early-btn{padding:6px 9px;font-size:12px}
   .qbottom .early-btn{padding:10px 13px;font-size:13.5px}
   .sheet-foot .btn{width:100%}
+  .rank-nums{gap:9px}
+  .rank-nums b{font-size:15.5px}
+  .rank-no{width:30px;height:30px;font-size:14px}
+  .rank-item .rev-stem{-webkit-line-clamp:3}
   .qmain{padding:16px 12px 150px}
   .qcard{padding:18px 16px 20px;border-radius:16px}
   .qhead{gap:10px;margin-bottom:12px}
@@ -718,7 +740,7 @@ const QUIZ = {"title":"毛泽东思想和中国特色社会主义理论体系概
 <script>
 (function(){
 'use strict';
-const APP_BUILD_ID = '20261224205139';
+const APP_BUILD_ID = '20261227175202';
 
 /* ================= helpers ================= */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -1032,6 +1054,7 @@ function recordResult(q){
       .map(function(o){ return o.orig || o.key; }).filter(Boolean).sort();
     hist[q.qid] = rec;
     saveHistory(hist);
+    if(Array.isArray(q.selected) && q.selected.length) reportWrongToCloud(q.qid);
   } else if(rec && rec.wrongCount > 0){
     rec.lastCorrectAt = Date.now();
     hist[q.qid] = rec;
@@ -1180,6 +1203,11 @@ function renderHome(){
         '<button type="button" class="wrong-entry export-entry" data-action="open-export" ' + (histCount ? '' : 'disabled') + '>' +
           '<span class="we-ico">导</span>' +
           '<span class="we-txt"><b>错题导出</b><small>' + (histCount ? '原卷版 / 解析版' : '暂无错题可导出') + '</small></span>' +
+          '<span class="we-arrow">→</span>' +
+        '</button>' +
+        '<button type="button" class="wrong-entry rank-entry" data-action="open-ranking">' +
+          '<span class="we-ico">榜</span>' +
+          '<span class="we-txt"><b>错题排行</b><small>全站最常做错的题</small></span>' +
           '<span class="we-arrow">→</span>' +
         '</button>' +
         '<button type="button" class="wrong-entry migrate-entry" data-action="open-migration">' +
@@ -2715,6 +2743,208 @@ function initPresence(){
   ws.onerror = function(){ try{ ws.close(); }catch(e){} };
 }
 
+/* ================= global wrong ranking ================= */
+const SUPA_REST_BASE = 'https://ycapzkngmfofuyoelyvm.supabase.co/rest/v1';
+const K_CLOUD_UID = 'mg_uid_v1';
+const K_CLOUD_PENDING = 'mg_cloud_pending_v1';
+let cloudFlushBusy = false;
+let rankState = {loading: true, error: '', rows: null, sort: 'users'};
+
+function cloudHeaders(){
+  return {
+    'apikey': SUPA_PUBLISHABLE_KEY,
+    'Authorization': 'Bearer ' + SUPA_PUBLISHABLE_KEY,
+    'Content-Type': 'application/json'
+  };
+}
+function getCloudUid(){
+  let uid = null;
+  try{ uid = localStorage.getItem(K_CLOUD_UID); }catch(e){}
+  if(uid && /^[A-Za-z0-9_-]{8,64}$/.test(uid)) return uid;
+  const rnd = function(){
+    try{
+      if(window.crypto && crypto.getRandomValues){
+        const a = new Uint8Array(16);
+        crypto.getRandomValues(a);
+        let s = '';
+        for(let i = 0; i < a.length; i++) s += ('0' + a[i].toString(16)).slice(-2);
+        return s;
+      }
+    }catch(e){}
+    let s = '';
+    for(let i = 0; i < 32; i++) s += 'abcdef0123456789'[Math.floor(Math.random() * 16)];
+    return s;
+  };
+  uid = rnd();
+  try{ localStorage.setItem(K_CLOUD_UID, uid); }catch(e){}
+  return uid;
+}
+function loadCloudPending(){
+  const a = lsGet(K_CLOUD_PENDING, []);
+  if(!Array.isArray(a)) return [];
+  return a.filter(function(id){ return typeof id === 'string' && BY_ID.has(id); });
+}
+function saveCloudPending(arr){ lsSet(K_CLOUD_PENDING, arr); }
+function postWrongReport(qid, uid){
+  try{
+    return fetch(SUPA_REST_BASE + '/rpc/mg_record_wrong', {
+      method: 'POST',
+      headers: cloudHeaders(),
+      body: JSON.stringify({p_qid: qid, p_uid: uid}),
+      keepalive: true
+    }).then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return true; });
+  }catch(e){
+    return Promise.reject(e);
+  }
+}
+function reportWrongToCloud(qid){
+  if(!qid || !BY_ID.has(qid)) return;
+  let uid;
+  try{ uid = getCloudUid(); }catch(e){ return; }
+  postWrongReport(qid, uid).catch(function(){
+    const q = loadCloudPending();
+    if(q.indexOf(qid) === -1){ q.push(qid); saveCloudPending(q); }
+  });
+}
+function flushCloudWrongQueue(){
+  if(cloudFlushBusy) return;
+  const list = loadCloudPending();
+  if(!list.length) return;
+  let uid;
+  try{ uid = getCloudUid(); }catch(e){ return; }
+  cloudFlushBusy = true;
+  let remaining = list.slice();
+  const step = function(){
+    if(!remaining.length){ cloudFlushBusy = false; saveCloudPending([]); return; }
+    const qid = remaining[0];
+    postWrongReport(qid, uid).then(function(){
+      remaining.shift();
+      saveCloudPending(remaining);
+      step();
+    }).catch(function(){
+      cloudFlushBusy = false;
+      saveCloudPending(remaining);
+    });
+  };
+  step();
+}
+function renderRanking(){
+  clearInterval(timerId); timerId = null; session = null;
+  document.title = '错题排行 · 毛概刷题';
+  rankState.loading = true;
+  rankState.error = '';
+  rankState.rows = null;
+  paintRanking();
+  loadRankingData();
+}
+function paintRanking(){
+  app.innerHTML =
+  '<div class="page result hist-page">' +
+    '<div class="hist-top">' +
+      '<div class="hist-bar">' +
+        '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
+        '<div><h1 class="hist-title">错题排行</h1><p class="hist-sub">全站用户错题汇总 · 匿名统计，不收集个人信息</p></div>' +
+        '<button type="button" class="btn btn-ghost btn-sm rank-refresh" data-action="rank-refresh">刷新</button>' +
+      '</div>' +
+      '<div id="rank-body">' + rankingBodyHtml() + '</div>' +
+    '</div>' +
+  '</div>';
+  window.scrollTo(0, 0);
+}
+function updateRankingBody(){
+  const el = document.getElementById('rank-body');
+  if(!el){ paintRanking(); return; }
+  el.innerHTML = rankingBodyHtml();
+}
+function loadRankingData(){
+  const fail = function(){
+    rankState.loading = false;
+    rankState.error = 'load';
+    if(!document.getElementById('rank-body')) return;
+    updateRankingBody();
+  };
+  try{
+    fetch(SUPA_REST_BASE + '/rpc/mg_wrong_ranking', {
+      method: 'POST',
+      headers: cloudHeaders(),
+      body: '{}',
+      cache: 'no-store'
+    }).then(function(r){
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function(data){
+      const arr = Array.isArray(data) ? data : [];
+      rankState.rows = arr.filter(function(x){ return x && BY_ID.has(x.qid); }).map(function(x){
+        return {q: BY_ID.get(x.qid), users: Math.max(0, Number(x.wrong_users) || 0), times: Math.max(0, Number(x.wrong_times) || 0)};
+      });
+      rankState.loading = false;
+      rankState.error = '';
+      updateRankingBody();
+    }).catch(fail);
+  }catch(e){ fail(); }
+}
+function rankingBodyHtml(){
+  if(rankState.loading){
+    return '<div class="empty-ok"><div class="eo-ico">榜</div><h3>正在加载错题排行…</h3><p>正在汇总大家的错题记录</p></div>';
+  }
+  if(rankState.error){
+    return '<div class="empty-ok"><div class="eo-ico">!</div><h3>暂时连不上排行榜</h3><p>请检查网络后重试；如果一直这样，可能是统计服务还没初始化。</p><div class="hist-empty-actions"><button type="button" class="btn btn-primary" data-action="rank-refresh">重新加载</button></div></div>';
+  }
+  const rows = rankState.rows || [];
+  if(!rows.length){
+    return '<div class="empty-ok"><div class="eo-ico">榜</div><h3>还没有排行数据</h3><p>大家还没留下错题记录，快去做题抢占第一。</p><div class="hist-empty-actions"><button type="button" class="btn btn-primary" data-action="home">去选章节做题</button></div></div>';
+  }
+  const sumUsers = rows.reduce(function(a, x){ return a + x.users; }, 0);
+  const sumTimes = rows.reduce(function(a, x){ return a + x.times; }, 0);
+  const byTimes = rankState.sort === 'times';
+  const sorted = rows.slice().sort(function(a, b){
+    return byTimes ? (b.times - a.times || b.users - a.users || a.q.qid.localeCompare(b.q.qid))
+                   : (b.users - a.users || b.times - a.times || a.q.qid.localeCompare(b.q.qid));
+  });
+  const metric = function(x){ return byTimes ? x.times : x.users; };
+  const maxVal = Math.max.apply(null, sorted.map(metric)) || 1;
+  const limit = 100;
+  const shown = sorted.slice(0, limit);
+  const items = shown.map(function(x, idx){
+    const q = x.q;
+    const pct = Math.max(4, Math.round(metric(x) / maxVal * 100));
+    const opts = q.options.map(function(o){
+      const isAns = q.answer.indexOf(o.key) !== -1;
+      return '<div class="ro' + (isAns ? ' correct' : '') + '"><span class="ro-key">' + o.key + '</span><span class="ro-text">' + esc(o.text) + '</span>' + (isAns ? '<span class="ro-tag">正确答案</span>' : '') + '</div>';
+    }).join('');
+    return '<details class="rev rank-item">' +
+      '<summary>' +
+        '<span class="rank-no' + (idx < 3 ? ' top' + (idx + 1) : '') + '">' + (idx + 1) + '</span>' +
+        '<span class="rev-sum">' +
+          '<span class="rev-tags"><i class="pill ' + q.type + '">' + (q.type === 'single' ? '单选' : '多选') + '</i><i class="pill chap">' + esc(q.chapterLabel) + '</i></span>' +
+          '<span class="rev-stem">' + stemHtml(q.stem) + '</span>' +
+          '<span class="rank-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +
+        '</span>' +
+        '<span class="rank-nums"><span><b>' + x.users + '</b><small>人做错</small></span><span><b>' + x.times + '</b><small>次错误</small></span></span>' +
+      '</summary>' +
+      '<div class="rev-body">' +
+        '<div class="rev-opts">' + opts + '</div>' +
+        '<div class="rev-answer-line"><span>正确答案：<b class="ok">' + q.answer.join('') + '</b></span></div>' +
+        explainHtml(q) +
+      '</div>' +
+    '</details>';
+  }).join('');
+  return '<div class="hist-summary">' +
+      '<div class="hist-stats">' +
+        '<div><b>' + rows.length + '</b><span>上榜题目</span></div>' +
+        '<div><b>' + sumUsers + '</b><span>累计做错人次</span></div>' +
+        '<div><b>' + sumTimes + '</b><span>累计答错次数</span></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="sort-row"><span class="sort-label">排序</span><div class="seg sort-seg" role="group" aria-label="排行榜排序">' +
+      '<button type="button" data-action="rank-sort" data-val="users" aria-pressed="' + (!byTimes) + '">做错人数多→少</button>' +
+      '<button type="button" data-action="rank-sort" data-val="times" aria-pressed="' + byTimes + '">答错次数多→少</button>' +
+    '</div></div>' +
+    '<div class="rev-list">' + items + '</div>' +
+    (sorted.length > limit ? '<p class="wb-note">仅显示前 ' + limit + ' 题（共 ' + sorted.length + ' 题上榜）。</p>' : '') +
+    '<p class="wb-note">只统计实际选择作答后答错的题目，未作答不计入；同一设备同一题重复答错只计 1 个做错人数，错误次数照常累计。</p>';
+}
+
 /* ================= data migration ================= */
 const MIGRATE_KEYS = {
   wrong: K_WRONG,
@@ -3085,6 +3315,18 @@ document.addEventListener('click', function(e){
   if(a === 'confirm-answer'){ submitCurrent(); return; }
   if(a === 'finish-practice'){ finishPractice(); return; }
   if(a === 'open-history'){ renderHistory(); return; }
+  if(a === 'open-ranking'){ renderRanking(); return; }
+  if(a === 'rank-refresh'){ if(rankState.loading) return; renderRanking(); return; }
+  if(a === 'rank-sort'){
+    const val = el.dataset.val === 'times' ? 'times' : 'users';
+    if(rankState.sort !== val){
+      rankState.sort = val;
+      const y = window.scrollY || 0;
+      updateRankingBody();
+      window.scrollTo(0, y);
+    }
+    return;
+  }
   if(a === 'open-favorites'){ renderFavorites(); return; }
   if(a === 'open-notebook'){ ui.editNoteId = null; renderNotebook(); return; }
   if(a === 'open-knowledge'){ renderKnowledgePage(); return; }
@@ -3470,6 +3712,8 @@ document.addEventListener('visibilitychange', function(){ if(document.visibility
 ensureHistorySeed();
 renderHome();
 initPresence();
+setTimeout(flushCloudWrongQueue, 1500);
+window.addEventListener('online', flushCloudWrongQueue);
 window.addEventListener('pageshow', function(e){ if(e.persisted){ initPresence(); checkAppUpdate(); } });
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') checkAppUpdate(); });
 setTimeout(checkAppUpdate, 400);
