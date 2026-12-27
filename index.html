@@ -873,7 +873,7 @@ const QUIZ = {"title":"毛泽东思想和中国特色社会主义理论体系概
 <script>
 (function(){
 'use strict';
-const APP_BUILD_ID = '20261227235129';
+const APP_BUILD_ID = '20261228000140';
 
 /* ================= helpers ================= */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -1177,6 +1177,10 @@ function getHistoryList(){
     list.push({ q: q, rec: rec });
   });
   list.sort(function(a, b){
+    const ga = canonOfQ(a.q), gb = canonOfQ(b.q);
+    const sa = ga && ga.subject === 'xigai' ? 1 : 0;
+    const sb = gb && gb.subject === 'xigai' ? 1 : 0;
+    if(sa !== sb) return sa - sb;
     if(wrongSortMode === 'time'){
       return (b.rec.lastWrongAt || 0) - (a.rec.lastWrongAt || 0) || (b.rec.wrongCount || 0) - (a.rec.wrongCount || 0);
     }
@@ -1189,9 +1193,12 @@ function getWrongSortedQids(){
   const hist = loadHistory();
   const arr = Array.from(wrong).map(function(id){
     const rec = hist[id] || {};
-    return {id: id, n: rec.wrongCount || 0, t: rec.lastWrongAt || 0};
+    const q = BY_ID.get(id);
+    const g = canonOfQ(q);
+    return {id: id, n: rec.wrongCount || 0, t: rec.lastWrongAt || 0, s: g && g.subject === 'xigai' ? 1 : 0};
   });
   arr.sort(function(a, b){
+    if(a.s !== b.s) return a.s - b.s;
     if(wrongSortMode === 'time') return b.t - a.t || b.n - a.n;
     return b.n - a.n || b.t - a.t;
   });
@@ -2206,6 +2213,13 @@ function renderWrongBook(){
   document.title = '错题本 · 毛概刷题';
   const sorted = getWrongSortedQids();
   const total = sorted.length;
+  const histRec = loadHistory();
+  const groupStat = function(g){
+    const qs = byCanon.get(g.key) || [];
+    let n = 0, t = 0;
+    qs.forEach(function(q){ const r = histRec[q.qid] || {}; n += (r.wrongCount || 1); t = Math.max(t, r.lastWrongAt || 0); });
+    return {n: n, t: t, order: g.order};
+  };
   const byCanon = new Map();
   sorted.forEach(function(id){
     const q = BY_ID.get(id);
@@ -2222,7 +2236,11 @@ function renderWrongBook(){
   } else {
     let rowNo = 0;
     const rows = BOOK_GROUPS.map(function(bk){
-      const gs = CANON_CHAPTERS.filter(function(g){ return g.subject === bk.id && byCanon.has(g.key); });
+      const gs = CANON_CHAPTERS.filter(function(g){ return g.subject === bk.id && byCanon.has(g.key); }).slice().sort(function(a, b){
+        const sa = groupStat(a), sb = groupStat(b);
+        if(wrongSortMode === 'time') return sb.t - sa.t || sb.n - sa.n || sa.order - sb.order;
+        return sb.n - sa.n || sb.t - sa.t || sa.order - sb.order;
+      });
       if(!gs.length) return '';
       const bookQCount = gs.reduce(function(n, g){ return n + (byCanon.get(g.key) || []).length; }, 0);
       const inner = gs.map(function(g){
@@ -2269,7 +2287,7 @@ function renderWrongBook(){
     '<div class="hist-top">' +
       '<div class="hist-bar">' +
         '<button type="button" class="icon-btn" data-action="home" aria-label="返回首页" title="返回首页">' + ICON_BACK + '</button>' +
-        '<div><h1 class="hist-title">错题本</h1><p class="hist-sub">当前待巩固错题 · 共 ' + total + ' 道 · 按' + wrongSortLabel() + '排序</p></div>' +
+        '<div><h1 class="hist-title">错题本</h1><p class="hist-sub">当前待巩固错题 · 共 ' + total + ' 道 · 毛概 / 习概分开排序（各按' + wrongSortLabel() + '）</p></div>' +
       '</div>' +
       content +
     '</div>' +
@@ -2332,7 +2350,7 @@ function renderHistory(){
   }
   const chips = '<div class="chip-levels">' + bookChips + chChips + '</div>';
 
-  const items = visible.map(function(x, i){
+  const itemHtml = function(x, i){
     const q = x.q, rec = x.rec;
     const pending = wrong.has(q.qid);
     const wrongSel = (rec.lastWrongSelection || []).filter(function(k){ return k; });
@@ -2360,7 +2378,20 @@ function renderHistory(){
         explainHtml(q) +
       '</div>' +
     '</details>';
-  }).join('');
+  };
+  // 按课本分组显示：毛概在前、习概在后，各自按当前排序方式排列
+  const mgVisible = visible.filter(function(x){ const g = canonOfQ(x.q); return !g || g.subject !== 'xigai'; });
+  const xgVisible = visible.filter(function(x){ const g = canonOfQ(x.q); return g && g.subject === 'xigai'; });
+  let _idx = 0;
+  const histGroupsHtml = '<div class="wb-books">' + BOOK_GROUPS.map(function(bk){
+    const xs = bk.id === 'xigai' ? xgVisible : mgVisible;
+    if(!xs.length) return '';
+    const start = _idx; _idx += xs.length;
+    return '<section class="hist-book-group ' + bk.id + '">' +
+      '<div class="wb-book-head">' + esc(bk.name) + '<small>' + xs.length + ' 道错题</small></div>' +
+      '<div class="rev-list">' + xs.map(function(x, j){ return itemHtml(x, start + j); }).join('') + '</div>' +
+    '</section>';
+  }).join('') + '</div>';
 
   let content;
   if(total === 0){
@@ -2368,7 +2399,7 @@ function renderHistory(){
   } else if(visible.length === 0){
     content = '<div class="empty-ok"><div class="eo-ico">0</div><h3>' + (scoped ? '这一章暂无历史错题' : (meta.book ? '这个课本暂无历史错题' : '暂无历史错题')) + '</h3><p>切换到其他章节或查看全部。</p></div>';
   } else {
-    content = '<div class="rev-list">' + items + '</div>';
+    content = histGroupsHtml;
   }
 
   app.innerHTML =
@@ -2379,8 +2410,8 @@ function renderHistory(){
         '<div><h1 class="hist-title">历史错题</h1><p class="hist-sub">' + (scoped
           ? '当前筛选：' + esc(scoped.bookName) + ' · ' + esc(scoped.label) + ' ' + esc(scoped.name) + ' · 共 ' + visible.length + ' 道 · 可单独重练本章'
           : (bookMeta
-            ? '当前课本：' + esc(bookMeta.name) + ' · 共 ' + visible.length + ' 道 · 可从下方选择章节单独重练'
-            : '记录所有答错过的题，按' + wrongSortLabel() + '排序 · 共 ' + total + ' 道 · 先选课本再选章节')) + '</p></div>' +
+            ? '当前课本：' + esc(bookMeta.name) + ' · 按' + wrongSortLabel() + '排序 · 共 ' + visible.length + ' 道 · 可从下方选择章节单独重练'
+            : '毛概、习概分开排序（各按' + wrongSortLabel() + '）· 共 ' + total + ' 道 · 先选课本再选章节')) + '</p></div>' +
       '</div>' +
       (total ? '<div class="hist-summary">' +
         '<div class="hist-stats">' +
